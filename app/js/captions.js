@@ -157,17 +157,17 @@ Object.assign(PRESETS, {
 });
 Object.assign(PRESETS, {
   ember: { label: 'Braise', hint: 'Mot-clé orange lumineux + point, mots qui apparaissent dans le flou',
-    small: R_('Inter', 800, false, 'lower', 78, { fx: 'studio' }), key: R_('Inter', 900, false, 'lower', 122, { color: '#FF6A1A', fx: 'studio' }),
-    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5, stair: 2 }, ghost: true, blurIn: true, dot: true, density: [20, 4] },
+    small: R_('Poppins', 700, false, 'lower', 100, { fx: 'studio' }), key: R_('Poppins', 800, false, 'lower', 152, { color: '#FF6A1A', fx: 'studio' }),
+    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5 }, ghost: true, blurIn: true, dot: true, noGrow: true, tight: .9, altItalic: true, density: [20, 4] },
   emberscript: { label: 'Braise script', hint: 'Petite ligne blanche + mot-clé italique orange qui brille',
-    small: R_('Inter', 800, false, 'lower', 78), key: R_('Instrument Serif', 400, true, 'as', 150, { color: '#FF7A2E', fx: 'studio' }),
+    small: R_('Poppins', 700, false, 'lower', 78), key: R_('Instrument Serif', 400, true, 'as', 150, { color: '#FF7A2E', fx: 'studio' }),
     line: { size: 70, w: 800, keyScale: 1.3 }, comps: { stack: 5 }, ghost: false, blurIn: true, density: [20, 4] },
   emberframe: { label: 'Braise cadre', hint: 'Phrase dans un cadre fin qui se dessine, mot-clé orange',
-    small: R_('Inter', 800, false, 'lower', 74), key: R_('Inter', 900, false, 'lower', 108, { color: '#FF6A1A', fx: 'studio' }),
-    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5 }, ghost: false, blurIn: true, frame: true, density: [18, 4] },
+    small: R_('Poppins', 700, false, 'lower', 96, { fx: 'studio' }), key: R_('Poppins', 800, false, 'lower', 142, { color: '#FF6A1A', fx: 'studio' }),
+    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5 }, ghost: false, blurIn: true, frame: true, noGrow: true, tight: .9, altItalic: true, density: [18, 4] },
   emberwhite: { label: 'Braise blanc', hint: 'Mot-clé blanc géant, point orange',
-    small: R_('Inter', 800, false, 'lower', 78), key: R_('Inter', 900, false, 'lower', 128, { color: 'white', fx: 'studio' }),
-    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5, stair: 2 }, ghost: true, blurIn: true, dot: true, dotColor: '#FF6A1A', density: [20, 4] },
+    small: R_('Poppins', 700, false, 'lower', 100, { fx: 'studio' }), key: R_('Poppins', 800, false, 'lower', 156, { color: 'white', fx: 'studio' }),
+    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5 }, ghost: true, blurIn: true, dot: true, noGrow: true, tight: .9, dotColor: '#FF6A1A', density: [20, 4] },
   lavande: { label: 'Lavande', hint: 'Texte fin élégant, mot-clé violet, barre de progression',
     small: R_('Montserrat', 500, false, 'as', 62), key: R_('Montserrat', 700, false, 'as', 96, { color: '#9B6BFF', fx: 'gradient' }),
     line: { size: 56, w: 500, keyScale: 1.2 }, comps: { stack: 5 }, ghost: false, blurIn: true, slider: true, density: [22, 4] },
@@ -269,10 +269,11 @@ function layoutBig(group, st, b, o) {
   const k = group.key >= 0 ? group.key : group.words.reduce((bi, w, i, a) => cleanWord(w.w, '').length > cleanWord(a[bi].w, '').length ? i : bi, 0);
   // vary the hierarchy like the references: keyword on top sometimes, companion words not always tiny
   const vr = (hash(String(group.id ?? group.s) + (group.text || '')) % 100) / 100;
-  const variant = comp === 'stack' || comp === 'stair' ? (vr < .34 ? 'keyTop' : vr < .64 ? 'bigPair' : 'classic') : 'classic';
-  const ss = st.small.size * scale * st.smallScale * (comp === 'shoulder' ? 1.15 : 1) * (variant === 'bigPair' ? 1.75 : variant === 'keyTop' ? 1.3 : 1);
+  const variant = st.noGrow ? (vr < .2 ? 'keyTop' : 'classic') : comp === 'stack' || comp === 'stair' ? (vr < .34 ? 'keyTop' : vr < .64 ? 'bigPair' : 'classic') : 'classic';
+  const ss = st.small.size * scale * st.smallScale * (comp === 'shoulder' ? 1.15 : 1) * (variant === 'bigPair' ? 1.75 : variant === 'keyTop' && !st.noGrow ? 1.3 : 1);
   const pre = group.words.slice(0, k).map((w, j) => mkItem(w, j, 'small', st, b, ss));
   const post = group.words.slice(k + 1).map((w, j) => mkItem(w, k + 1 + j, 'small', st, b, ss));
+  if (st.altItalic && vr > .5) for (const it of [...pre, ...post]) { it.f = { ...it.f, it: true }; it.w = measure(it.s, it.f); }
   const gap = ss * .3, lh = 1.12;
   let ks = st.key.size * scale * st.keyScale;
   const key = mkItem(group.words[k], k, 'key', st, b, ks);
@@ -282,7 +283,7 @@ function layoutBig(group, st, b, o) {
   else {
     // hero word: grow short words until they fill most of the width (like the references), within limits
     const target = comp === 'corner' ? W * .72 : comp === 'number' ? W * .5 : W * .8;
-    ks = clamp(fitSize(key.s, key.f, target, ks * 1.9, 30), ks * .7, ks * 1.9);
+    if (!st.noGrow) ks = clamp(fitSize(key.s, key.f, target, ks * 1.9, 30), ks * .7, ks * 1.9);
   }
   ks = Math.min(ks, fitSize(key.s, key.f, maxKW, ks, 30));
   key.f = { ...key.f, size: ks }; key.w = measure(key.s, key.f); key.giant = comp === 'behind';
@@ -340,7 +341,7 @@ function layoutBig(group, st, b, o) {
     return { items, comp: 'stack' };
   }
   /* two strong lines that overlap slightly (tight leading) */
-  const tight = variant === 'bigPair' ? .86 : lh;
+  const tight = st.tight || (variant === 'bigPair' ? .86 : lh);
   /* stack / stair (chest height) */
   const pl = wrapLines(pre, W * .82, gap), ql = wrapLines(post, W * .82, gap);
   const hTot = linesH(pl, lh) + ks * .98 + linesH(ql, lh);
@@ -353,7 +354,8 @@ function layoutBig(group, st, b, o) {
   } else {
     y = placeLines(pl, W / 2, y, 'center', gap, tight);
     if (variant === 'bigPair') y -= ks * .12;
-    key.x = kx; key.y = y + ks * .49; y += ks * (variant === 'bigPair' ? .86 : .98);
+    if (st.tight) y -= ss * .12;
+    key.x = kx; key.y = y + ks * .49; y += ks * (variant === 'bigPair' || st.tight ? .86 : .98);
     placeLines(ql, W / 2, y, 'center', gap, tight);
   }
   return { items, comp: comp === 'stair' ? 'stair' : 'stack' };
@@ -404,14 +406,14 @@ function studioText(g, s, x, y, f, color, alpha, blur, bloom) {
   const pad = fs * .9, cw = Math.min(SC.width, Math.ceil(tw + pad * 2)), ch = Math.min(SC.height, Math.ceil(fs * 2.6)), ox = pad, oy = ch / 2;
   sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, cw + 2, ch + 2);
   sg.font = font; sg.letterSpacing = ls; sg.textAlign = 'left'; sg.textBaseline = 'middle';
-  const white = color.toUpperCase() === '#FFFFFF', glowCol = white ? 'rgba(255,255,255,.35)' : rgba(color, .8);
+  const white = color.toUpperCase() === '#FFFFFF', glowCol = white ? 'rgba(255,255,255,.35)' : rgba(color, .6);
   const echo = 1.03 + .08 * bloom, cx = ox + tw / 2;
   // 1) echo copy, slightly bigger and blurred, behind
-  sg.save(); sg.globalAlpha = .5 + .3 * bloom; sg.filter = `blur(${(fs * (.045 + .06 * bloom)).toFixed(1)}px)`; sg.translate(cx, oy - fs * .035); sg.scale(echo, echo); sg.translate(-cx, -oy);
+  sg.save(); sg.globalAlpha = white ? .45 * bloom : .3 + .35 * bloom; sg.filter = `blur(${(fs * (.045 + .06 * bloom)).toFixed(1)}px)`; sg.translate(cx, oy - fs * .035); sg.scale(echo, echo); sg.translate(-cx, -oy);
   sg.fillStyle = white ? '#FFFFFF' : hotOf(color, .1); sg.fillText(s, ox, oy); sg.restore();
   // 2) tight, reduced drop shadow + 3) colour glow
-  sg.save(); sg.shadowColor = 'rgba(0,0,0,.85)'; sg.shadowBlur = fs * .06; sg.shadowOffsetY = fs * .06; sg.fillStyle = '#000'; sg.fillText(s, ox, oy); sg.restore();
-  sg.save(); sg.shadowColor = glowCol; sg.shadowBlur = fs * (.32 + .4 * bloom); sg.fillStyle = color; sg.fillText(s, ox, oy); sg.fillText(s, ox, oy); sg.restore();
+  sg.save(); sg.shadowColor = 'rgba(0,0,0,.8)'; sg.shadowBlur = fs * (white ? .12 : .06); sg.shadowOffsetY = fs * (white ? .04 : .06); sg.fillStyle = '#000'; sg.fillText(s, ox, oy); sg.restore();
+  if (!white) { sg.save(); sg.shadowColor = glowCol; sg.shadowBlur = fs * (.16 + .3 * bloom); sg.fillStyle = color; sg.fillText(s, ox, oy); sg.fillText(s, ox, oy); sg.restore(); }
   // 4) gradient fill: light top, full colour middle, deeper bottom
   const gr = sg.createLinearGradient(0, oy - fs * .45, 0, oy + fs * .42);
   gr.addColorStop(0, white ? '#FFFFFF' : hotOf(color, .2)); gr.addColorStop(.45, white ? '#FFFFFF' : hotOf(color, .06)); gr.addColorStop(1, mixHex(color, '#000000', white ? .22 : .28));
