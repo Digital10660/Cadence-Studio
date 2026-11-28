@@ -242,6 +242,7 @@ function pickTemplate(words, key, n, R) {
   const kw = key >= 0 ? words[key] : null;
   if (kw && iconFor(norm(kw.w)) && n % 2 === 0) return 'icon';
   const content = words.filter(w => !STOP.has(norm(w.w)) && norm(w.w).length > 2);
+  if (pickTemplate.search !== false && (/\?/.test(txt) || /^(comment|pourquoi|quel|quelle|quels|quelles|quoi|combien|où|est-ce|how|what|why|where|which|who)\b/i.test(txt.trim()) || n % 4 === 3) && words.length >= 3 && words.length <= 9) return 'search';
   if (content.length >= 2 && n % 3 === 1) return 'list';
   if (words.length >= 6) return n % 2 ? 'quote' : 'stack';
   if (words.length <= 3) return 'giant';
@@ -252,6 +253,7 @@ function cardEvent(type, gs, s, e, n, S, R, trans) {
   const words = gs.flatMap(g => g.words);
   let key = words.findIndex(w => w.key);
   if (key < 0) { let best = 0, bl = 0; words.forEach((w, i) => { const l = norm(w.w).length; if (!STOP.has(norm(w.w)) && l > bl) { bl = l; best = i; } }); key = best; }
+  pickTemplate.search = S.searchBar !== false;
   const tpl = pickTemplate(words, key, n, R);
   // footage-blur only exists over a video; pure motion videos fall back to the dark look
   const noVid = S.layout === 'motion';

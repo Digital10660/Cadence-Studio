@@ -18,7 +18,7 @@ const debounce = (fn, ms) => { let h; return (...a) => { clearTimeout(h); h = se
 
 const DEFAULT_SETTINGS = {
   layout: 'full', capStyle: 'neon', typo: {}, behind: true, look: 'clean', lookAmt: 1, adj: {}, lut: '/luts/kodak_2383_film.cube', lutAmt: .8, template: '', motion: 1, captions: true, capY: .68, capScale: 1,
-  cards: true, zooms: true, icons: true, impacts: true, broll: true, leaks: false, wipes: true, marquee: false, ytCard: false, cardBg: 'blur', grade: false, grain: true, rec: false, watermark: false,
+  cards: true, zooms: true, icons: true, impacts: true, broll: true, leaks: false, wipes: true, marquee: false, ytCard: false, searchBar: true, cardBg: 'blur', grade: false, grain: true, rec: false, watermark: false,
   endCard: false, cta: 'Abonne-toi pour la suite', handle: '', motionCaptions: false,
   frame: { x: .5, y: .4, z: 1, face: .33 }, sfx: true, sfxVol: .7, voiceVol: 1, musicVol: .18, duck: .3, seed: 0,
 };
@@ -280,7 +280,7 @@ function renderPanel() {
     ${S.settings.layout === 'motion' ? sw('motionCaptions', 'Sous-titres aussi sur les scènes motion') : ''}`;
     drawStyleCards();
   } else if (tab === 'motion') p.innerHTML = `<h3>Motion & effets</h3><p class="sub">Ce que le montage automatique a le droit de faire.</p>
-    ${sw('cards', 'Cartes motion plein écran')}${sw('zooms', 'Zooms punch-in (jump cuts)')}${sw('icons', 'Icônes animées sur les mots-clés')}${sw('impacts', 'Impacts : N&B + secousse + flash')}${sw('broll', 'Insérer mes b-rolls')}${sw('leaks', 'Flashs de lumière entre les phrases')}${sw('wipes', 'Transitions en balayage couleur')}${sw('marquee', 'Mot géant qui défile en bas')}${sw('ytCard', 'Vidéo qui rétrécit en carte (façon YouTube)')}
+    ${sw('cards', 'Cartes motion plein écran')}${sw('zooms', 'Zooms punch-in (jump cuts)')}${sw('icons', 'Icônes animées sur les mots-clés')}${sw('impacts', 'Impacts : N&B + secousse + flash')}${sw('broll', 'Insérer mes b-rolls')}${sw('leaks', 'Flashs de lumière entre les phrases')}${sw('wipes', 'Transitions en balayage couleur')}${sw('marquee', 'Mot géant qui défile en bas')}${sw('ytCard', 'Vidéo qui rétrécit en carte (façon YouTube)')}${sw('searchBar', 'Barre de recherche animée')}
     <h4>Fond des cartes motion</h4>${seg('cardBg', [['blur', 'Vidéo floue'], ['light', 'Clair'], ['brand', 'Couleur'], ['dark', 'Sombre'], ['mix', 'Mix']])}
     <h4>Habillage</h4>${sw('grade', 'Étalonnage aux couleurs de la marque')}${sw('grain', 'Grain cinéma')}${sw('rec', 'Cadre caméra « REC »')}${sw('watermark', 'Logo en filigrane')}
     <h4>Fin de vidéo</h4>${sw('endCard', 'Carte de fin avec appel à l’action')}

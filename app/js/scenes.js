@@ -202,7 +202,39 @@ function tplList(g, ev, t, b, pal, a) {
   });
 }
 
-const TPL = { giant: tplGiant, stack: tplStack, number: tplNumber, icon: tplIcon, quote: tplQuote, list: tplList };
+/* animated search bar: the phrase is typed into a rounded search field, keyword in colour, gradient underline + blinking caret */
+function tplSearch(g, ev, t, b, pal, a) {
+  const k = Math.max(0, ev.key), cx = a.x + a.w / 2, cy = a.y + a.h * .46;
+  const bw = a.w * .88, bh = Math.min(200, a.h * .11), x0 = cx - bw / 2;
+  const ip = eBack(P(t, ev.s, ev.s + .45), 1.2); if (ip <= 0) return;
+  withT(g, cx, cy, .7 + .3 * ip, 0, () => {
+    g.save(); g.globalAlpha = clamp(ip * 2); g.shadowColor = rgba(b.primary, .28); g.shadowBlur = 50; g.shadowOffsetY = 18; rr(g, x0, cy - bh / 2, bw, bh, bh / 2); g.fillStyle = '#FFFFFF'; g.fill(); g.restore();
+    g.save(); g.globalAlpha = clamp(ip * 2) * .9; g.lineWidth = 3; g.strokeStyle = rgba(b.primary, .25); rr(g, x0, cy - bh / 2, bw, bh, bh / 2); g.stroke(); g.restore();
+    // magnifier
+    const mx = x0 + bh * .55, r = bh * .17; g.save(); g.globalAlpha = clamp(ip * 2); g.strokeStyle = b.primary; g.lineWidth = bh * .06; g.lineCap = 'round';
+    g.beginPath(); g.arc(mx, cy - r * .25, r, 0, 7); g.stroke(); g.beginPath(); g.moveTo(mx + r * .7, cy + r * .45); g.lineTo(mx + r * 1.5, cy + r * 1.25); g.stroke(); g.restore();
+    // typed text (characters appear as the words are spoken)
+    const tx = x0 + bh * 1.05, maxW = bw - bh * 1.5;
+    const sf = F(b, 'font', 600, bh * .36, false, -.01), kf = F(b, 'display', 800, bh * .44, false, -.02);
+    const parts = ev.words.map((w, i) => ({ w, s: disp(w), f: i === k ? kf : sf, key: i === k }));
+    let tot = parts.reduce((x, p) => x + measure(p.s + ' ', p.f), 0); const sc = Math.min(1, maxW / Math.max(1, tot));
+    let x = tx, caretX = tx;
+    for (const p of parts) {
+      const f = { ...p.f, size: p.f.size * sc }, d = Math.max(.12, Math.min(.45, (p.w.e - p.w.s) || .3));
+      const n = Math.floor([...p.s].length * clamp((t - (p.w.s - .05)) / d)); if (n <= 0) break;
+      const vis = [...p.s].slice(0, n).join('');
+      text(g, vis, x, cy, f, { color: p.key ? b.primary : '#2A2A33', align: 'left' });
+      const wv = measure(vis, f); caretX = x + wv;
+      if (p.key && n === [...p.s].length) { // gradient underline under the keyword
+        const up = eOut(P(t, p.w.e, p.w.e + .35)); if (up > 0) { const ug = g.createLinearGradient(x, 0, x + wv, 0); ug.addColorStop(0, mixHex(b.primary, '#FFFFFF', .45)); ug.addColorStop(1, b.primary); g.save(); g.strokeStyle = ug; g.lineWidth = Math.max(4, f.size * .09); g.lineCap = 'round'; g.beginPath(); g.moveTo(x, cy + f.size * .62); g.lineTo(x + wv * up, cy + f.size * .62); g.stroke(); g.restore(); }
+      }
+      x += measure(p.s + ' ', f);
+    }
+    if (Math.floor(t * 2.2) % 2 === 0) { g.save(); g.fillStyle = b.primary; g.fillRect(caretX + 4, cy - bh * .2, Math.max(3, bh * .025), bh * .4); g.restore(); }
+  });
+}
+
+const TPL = { giant: tplGiant, stack: tplStack, number: tplNumber, icon: tplIcon, quote: tplQuote, list: tplList, search: tplSearch };
 
 /** Draw a full scene (background + template). */
 export function drawScene(g, ev, t, b, a = { x: 0, y: 0, w: W, h: H }, withBg = true) {
