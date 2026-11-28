@@ -55,6 +55,15 @@ def init(data_dir):
             k TEXT NOT NULL, v TEXT NOT NULL, PRIMARY KEY (user_id, k));
         CREATE INDEX IF NOT EXISTS idx_projects_user ON projects(user_id, updated DESC);
         """)
+        cols = {r[1] for r in c.execute("PRAGMA table_info(users)")}
+        for col, ddl in (("role", "TEXT NOT NULL DEFAULT 'user'"), ("plan", "TEXT NOT NULL DEFAULT 'free'"),
+                         ("plan_until", "REAL"), ("last_seen", "REAL"), ("disabled", "INTEGER NOT NULL DEFAULT 0"),
+                         ("exports", "INTEGER NOT NULL DEFAULT 0")):
+            if col not in cols:
+                c.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
+        # the very first account is the owner / admin
+        if not c.execute("SELECT 1 FROM users WHERE role = 'admin'").fetchone():
+            c.execute("UPDATE users SET role = 'admin' WHERE id = (SELECT id FROM users ORDER BY created LIMIT 1)")
 
 
 # ---------------------------------------------------------------- passwords
@@ -89,31 +98,112 @@ def register(email, name, password, legacy_dir=None):
         if c.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
             raise AuthError("Un compte existe déjà avec cette adresse.")
         first = c.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
-        c.execute("INSERT INTO users VALUES (?,?,?,?,?)", (uid, email, name, _hash(password), time.time()))
+        c.execute("INSERT INTO users (id, email, name, pw_hash, created, role) VALUES (?,?,?,?,?,?)",
+                  (uid, email, name, _hash(password), time.time(), "admin" if first else "user"))
     if first and legacy_dir:
         _adopt_legacy(uid, legacy_dir)
     return login(email, password)
 
 
+_fails = {}
+
+
 def login(email, password):
     email = (email or "").strip().lower()
+    now = time.time()
+    recent = [x for x in _fails.get(email, []) if now - x < 600]
+    if len(recent) >= 8:
+        raise AuthError("Trop de tentatives. Réessaie dans quelques minutes.")
     with _lock, _conn() as c:
         u = c.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
         if not u or not _check(password or "", u["pw_hash"]):
+            _fails[email] = recent + [now]
             raise AuthError("E-mail ou mot de passe incorrect.")
+        if u["disabled"]:
+            raise AuthError("Ce compte est suspendu. Contacte l'administrateur.")
+        _fails.pop(email, None)
         token = secrets.token_urlsafe(32)
         c.execute("DELETE FROM sessions WHERE expires < ?", (time.time(),))
         c.execute("INSERT INTO sessions VALUES (?,?,?)", (token, u["id"], time.time() + SESSION_DAYS * 86400))
-        return token, {"id": u["id"], "email": u["email"], "name": u["name"]}
+        return token, _public(u)
+
+
+def _public(u):
+    plan = u["plan"]
+    if plan != "free" and u["plan_until"] and u["plan_until"] < time.time():
+        plan = "free"
+    return {"id": u["id"], "email": u["email"], "name": u["name"], "role": u["role"], "plan": plan}
 
 
 def user_for(token):
     if not token:
         return None
+    now = time.time()
     with _lock, _conn() as c:
-        r = c.execute("SELECT u.id, u.email, u.name FROM sessions s JOIN users u ON u.id = s.user_id "
-                      "WHERE s.token = ? AND s.expires > ?", (token, time.time())).fetchone()
-        return dict(r) if r else None
+        r = c.execute("SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id "
+                      "WHERE s.token = ? AND s.expires > ? AND u.disabled = 0", (token, now)).fetchone()
+        if not r:
+            return None
+        if not r["last_seen"] or now - r["last_seen"] > 60:
+            c.execute("UPDATE users SET last_seen = ? WHERE id = ?", (now, r["id"]))
+        return _public(r)
+
+
+# ---------------------------------------------------------------- admin
+def count_export(uid):
+    with _lock, _conn() as c:
+        c.execute("UPDATE users SET exports = exports + 1 WHERE id = ?", (uid,))
+
+
+def admin_overview():
+    now = time.time()
+    with _lock, _conn() as c:
+        users = [dict(r) for r in c.execute(
+            "SELECT u.id, u.email, u.name, u.role, u.plan, u.plan_until, u.created, u.last_seen, u.disabled, u.exports, "
+            "(SELECT COUNT(*) FROM projects p WHERE p.user_id = u.id) AS projects FROM users u ORDER BY u.created DESC")]
+    for u in users:
+        if u["plan"] != "free" and u["plan_until"] and u["plan_until"] < now:
+            u["expired"] = True
+    paying = [u for u in users if u["plan"] != "free" and not u.get("expired") and not u["disabled"]]
+    stats = {
+        "users": len(users),
+        "active7": sum(1 for u in users if u["last_seen"] and now - u["last_seen"] < 7 * 86400),
+        "new30": sum(1 for u in users if now - u["created"] < 30 * 86400),
+        "paying": len(paying),
+        "byPlan": {p: sum(1 for u in paying if u["plan"] == p) for p in ("pro", "business")},
+        "projects": sum(u["projects"] for u in users),
+        "exports": sum(u["exports"] for u in users),
+    }
+    return {"stats": stats, "users": users}
+
+
+PLANS = ("free", "pro", "business")
+
+
+def admin_update(uid, changes, me):
+    sets, vals = [], []
+    if "plan" in changes:
+        if changes["plan"] not in PLANS:
+            raise AuthError("Formule inconnue.")
+        sets.append("plan = ?"); vals.append(changes["plan"])
+    if "plan_until" in changes:
+        sets.append("plan_until = ?"); vals.append(float(changes["plan_until"]) if changes["plan_until"] else None)
+    if "disabled" in changes:
+        if uid == me and changes["disabled"]:
+            raise AuthError("Tu ne peux pas suspendre ton propre compte.")
+        sets.append("disabled = ?"); vals.append(1 if changes["disabled"] else 0)
+    if "role" in changes:
+        if changes["role"] not in ("user", "admin"):
+            raise AuthError("Rôle inconnu.")
+        if uid == me and changes["role"] != "admin":
+            raise AuthError("Tu ne peux pas retirer ton propre accès admin.")
+        sets.append("role = ?"); vals.append(changes["role"])
+    if not sets:
+        return
+    with _lock, _conn() as c:
+        c.execute(f"UPDATE users SET {', '.join(sets)} WHERE id = ?", (*vals, uid))
+        if changes.get("disabled"):
+            c.execute("DELETE FROM sessions WHERE user_id = ?", (uid,))
 
 
 def logout(token):

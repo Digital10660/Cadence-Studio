@@ -306,6 +306,13 @@ class Handler(BaseHTTPRequestHandler):
     def cookie(token, days=db.SESSION_DAYS):
         return {"Set-Cookie": f"cadence_session={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={days * 86400 if token else 0}"}
 
+    def need_admin(self):
+        u = self.user()
+        if not u or u.get("role") != "admin":
+            self.send_json({"error": "Accès réservé à l'administrateur."}, 403)
+            return None
+        return u
+
     def need_user(self):
         u = self.user()
         if not u:
@@ -319,6 +326,11 @@ class Handler(BaseHTTPRequestHandler):
             p, q = unquote(u.path), parse_qs(u.query)
             if p in ("/", "/index.html"):
                 return self.send_file(os.path.join(APP, "index.html"))
+            if p in ("/admin", "/admin/"):
+                return self.send_file(os.path.join(APP, "admin.html"))
+            if p == "/api/admin/overview":
+                u = self.need_admin()
+                return u and self.send_json(db.admin_overview())
             if p.startswith("/app/"):
                 f = os.path.normpath(os.path.join(APP, p[5:]))
                 return self.send_file(f) if f.startswith(APP) else self.send_error(403)
@@ -436,6 +448,9 @@ class Handler(BaseHTTPRequestHandler):
                     name += ".mp4"
                 dest = os.path.join(EXP, name)
                 self.read_body(dest)
+                eu = self.user()
+                if eu:
+                    db.count_export(eu["id"])
                 return self.send_json({"path": dest, "url": f"/exports/{name}", "name": name})
             if p == "/api/styles":
                 body = json.loads(self.read_body() or b"[]")
@@ -468,6 +483,16 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     db.save_project(u["id"], pid, body)
                 return self.send_json({"ok": True, "id": pid})
+            if p == "/api/admin/user":
+                body = json.loads(self.read_body() or b"{}")
+                u = self.need_admin()
+                if not u:
+                    return
+                try:
+                    db.admin_update(re.sub(r"[^\w\-]", "", q.get("id", [""])[0]), body, u["id"])
+                except db.AuthError as e:
+                    return self.send_json({"error": str(e)}, 400)
+                return self.send_json({"ok": True})
             if p == "/api/open":
                 what = q.get("what", ["exports"])[0]
                 target = {"exports": EXP, "sfx": SFX, "library": LIB}.get(what, EXP)

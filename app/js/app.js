@@ -589,6 +589,7 @@ function setUser(u) {
   $('#userAvatar').textContent = n.trim()[0].toUpperCase(); $('#userName').textContent = n;
   $('#menuName').textContent = n; $('#menuEmail').textContent = u.email;
   $('#userAvatarHome').textContent = $('#userAvatar').textContent; $('#userNameHome').textContent = n;
+  $('#lnkAdmin').hidden = u.role !== 'admin'; $('#menuPlan').textContent = { free: 'Formule gratuite', pro: 'Formule Pro', business: 'Formule Business' }[u.plan] || '';
 }
 function ensureAuth() {
   return fetch('/api/auth/me').then(r => r.json()).then(({ user, hasUsers }) => {

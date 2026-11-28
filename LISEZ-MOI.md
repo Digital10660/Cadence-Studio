@@ -29,6 +29,16 @@ Au premier lancement, Cadence te demande de **créer ton compte** (nom, e-mail, 
 
 La synchronisation en ligne (Supabase) est prévue pour la version SaaS : le schéma est prêt dans `supabase_schema.sql`.
 
+## Administration (toi seul)
+
+Le **premier compte créé est l'administrateur**. Dans le menu de ton compte (ton nom en haut à droite) : **Tableau de bord admin**, ou directement http://127.0.0.1:8790/admin
+
+- Chiffres clés : comptes, abonnés payants, actifs sur 7 jours, nouveaux sur 30 jours, projets, vidéos exportées.
+- Liste de tous les utilisateurs avec recherche et filtres (abonnés, gratuit, Pro, Business, suspendus).
+- Changer la **formule** d'un utilisateur (Gratuit / Pro / Business) et sa **date de fin** ; à l'échéance il repasse automatiquement en gratuit.
+- **Suspendre / réactiver** un compte (il est déconnecté immédiatement).
+- Sécurité : mots de passe chiffrés, chaque utilisateur ne voit que ses propres projets, blocage après 8 essais de mot de passe ratés (10 min).
+
 ## Monter une vidéo
 
 1. **Projets → Monter une vidéo** : glisse ta vidéo face caméra, ou un audio de voix off.
