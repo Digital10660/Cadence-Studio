@@ -1,7 +1,7 @@
 /* Cadence Studio — UI: import, automatic edit, style pickers, transcript editing, preview, export. */
 import { W, H, FPS, clamp, FONT_LIST, FONT_GROUPS, ensureFonts, clearMeasureCache } from './core.js';
 import { makePlan } from './director.js';
-import { PRESETS, resolveStyle, drawCaption, sampleGroup, clearCaptionCache } from './captions.js';
+import { PRESETS, PRESET_FONTS, resolveStyle, drawCaption, sampleGroup, clearCaptionCache } from './captions.js';
 import { loadIcons } from './icons.js';
 import { renderMix, MixPlayer, loadSfxLibrary, audioCtx, auditionSfx } from './audio.js';
 import { VSrc, drawFrame, sourceTimes, exportMp4, resetHeads } from './compositor.js';
@@ -251,6 +251,7 @@ function renderPanel() {
     const segState = segReady() ? '✓ Détection de la personne prête : les mots géants passent derrière toi.' : 'Détection de la personne en chargement… (nécessaire pour « Derrière moi »)';
     p.innerHTML = `<h3>Sous-titres</h3><p class="sub">Chaque phrase est placée comme le ferait un motion designer : empilée, en escalier, en coin, derrière toi… synchronisée au mot près.</p>
     ${sw('captions', 'Afficher les sous-titres')}
+    <div class="gal-tip">▶ Survole un style pour le voir bouger · Clique : il s'applique à toute ta vidéo.</div>
     ${PRESET_CATS.map(cat => `<h4>${cat}</h4><div class="sgrid3">${Object.entries(PRESETS).filter(([, pr]) => pr.cat === cat).map(([id, pr]) => `<button class="scard v ${S.settings.capStyle === id ? 'on' : ''}" data-cap="${id}" title="${esc(pr.hint)}"><canvas width="216" height="384" data-prev="${id}"></canvas><div><b>${pr.label}</b></div></button>`).join('')}</div>`).join('')}
     <h4>Personnaliser</h4>
     <div class="sub2">Petits mots</div>
@@ -332,18 +333,36 @@ function silhouette(g) {
   g.save(); const gr = g.createLinearGradient(0, 300, 0, H); gr.addColorStop(0, '#6A5B52'); gr.addColorStop(1, '#2A2420'); g.fillStyle = gr;
   g.beginPath(); g.ellipse(W / 2, H * .3, 170, 210, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(W / 2 - 420, H); g.bezierCurveTo(W / 2 - 400, H * .5, W / 2 + 400, H * .5, W / 2 + 420, H); g.fill(); g.restore();
 }
-function drawStyleCards() {
-  document.querySelectorAll('canvas[data-prev]').forEach(c => {
-    const id = c.dataset.prev, st = resolveStyle(id, id === S.settings.capStyle ? S.settings.typo : {});
-    const [words, k, comp0] = SAMPLES[id] || [['Ton', 'contenu', 'mérite', 'mieux'], 1, 'line'];
-    const comp = st.comps[comp0] ? comp0 : Object.keys(st.comps)[0];
-    const bg = pv.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#3A3A44'); bg.addColorStop(1, '#141418'); pv.fillStyle = bg; pv.fillRect(0, 0, W, H);
-    const grp = sampleGroup(comp, words, k), o = { scale: 1, capY: .66, faceY: .3, noExit: true };
-    if (comp === 'behind') { drawCaption(pv, grp, 3, st, S.brand, { ...o, layer: 'back' }); silhouette(pv); drawCaption(pv, grp, 3, st, S.brand, { ...o, layer: 'front' }); }
-    else { silhouette(pv); drawCaption(pv, grp, id === 'karaoke' ? .26 : 3, st, S.brand, o); }
-    c.getContext('2d').drawImage(PREV, 0, 0, c.width, c.height);
-  });
+function drawCard(c, t) {
+  const id = c.dataset.prev, st = resolveStyle(id, id === S.settings.capStyle ? S.settings.typo : {});
+  const [words, k, comp0] = SAMPLES[id] || (PRESETS[id]?.cat === 'Tendance' ? [['Ta', 'vidéo', 'buzz', 'enfin'], 2, 'stack'] : [['Ton', 'contenu', 'mérite', 'mieux'], 1, 'line']);
+  const comp = st.comps[comp0] ? comp0 : Object.keys(st.comps)[0];
+  const bg = pv.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#3A3A44'); bg.addColorStop(1, '#141418'); pv.fillStyle = bg; pv.fillRect(0, 0, W, H);
+  const grp = sampleGroup(comp, words, k), o = { scale: 1, capY: .66, faceY: .3, noExit: true };
+  if (comp === 'behind') { drawCaption(pv, grp, t, st, S.brand, { ...o, layer: 'back' }); silhouette(pv); drawCaption(pv, grp, t, st, S.brand, { ...o, layer: 'front' }); }
+  else { silhouette(pv); drawCaption(pv, grp, t, st, S.brand, o); }
+  // frame the caption (not the whole 9:16 picture) so the style reads big, like a plugin gallery
+  const z = comp === 'behind' || comp === 'corner' ? 1 : .8, sw = W * z, sh = H * z, sx = (W - sw) / 2, sy = Math.min(H - sh, Math.max(0, H * .64 - sh / 2));
+  c.getContext('2d').drawImage(PREV, sx, sy, sw, sh, 0, 0, c.width, c.height);
 }
+function drawStyleCards() { document.querySelectorAll('canvas[data-prev]').forEach(c => drawCard(c, c.dataset.prev === 'karaoke' ? .26 : 3)); }
+/* hovering a caption style plays its animation in a loop, like a plugin gallery */
+let hoverCard = null, hoverT0 = 0;
+function hoverLoop() {
+  if (!hoverCard || !hoverCard.isConnected) { hoverCard = null; return; }
+  const t = ((performance.now() - hoverT0) / 1000) % 2.8; // reveal, hold, restart
+  drawCard(hoverCard, Math.min(t, 2.2)); requestAnimationFrame(hoverLoop);
+}
+$('#panel').addEventListener('pointerover', e => {
+  const c = e.target.closest('[data-cap]')?.querySelector('canvas[data-prev]');
+  if (!c || c === hoverCard) return;
+  if (hoverCard) drawCard(hoverCard, 3);
+  hoverCard = c; hoverT0 = performance.now(); requestAnimationFrame(hoverLoop);
+});
+$('#panel').addEventListener('pointerout', e => {
+  const card = e.target.closest('[data-cap]'); if (!card || card.contains(e.relatedTarget)) return;
+  if (hoverCard) { const c = hoverCard; hoverCard = null; drawCard(c, c.dataset.prev === 'karaoke' ? .26 : 3); }
+});
 /* real-frame thumbnails of every template / colour look (rendered from the user's own video) */
 let thumbJob = 0;
 async function drawThumbs(kind) {
@@ -386,7 +405,7 @@ panel.addEventListener('click', async e => {
   if (t.closest('#saveStyle')) { const name = prompt('Nom de ton style :', 'Mon style ' + (myStyles.length + 1)); if (!name) return; const st = snapshotStyle(S.settings, name); myStyles.push(st); S.settings.template = st.id; await fetch('/api/styles', { method: 'POST', body: JSON.stringify(myStyles) }); toast('Style « ' + name + ' » enregistré'); renderPanel(); return; }
   const LU = t.closest('[data-lut]'); if (LU) { const url = LU.dataset.lut || null; if (url) await loadLut(url).catch(() => toast('LUT illisible')); S.settings.lut = url; document.querySelectorAll('[data-lut]').forEach(x => x.classList.toggle('on', x === LU)); scheduleSave(); return; }
   const LK = t.closest('[data-look]'); if (LK) { S.settings.look = LK.dataset.look; document.querySelectorAll('[data-look]').forEach(x => x.classList.toggle('on', x === LK)); scheduleSave(); return; }
-  const C = t.closest('[data-cap]'); if (C) { S.settings.capStyle = C.dataset.cap; S.settings.typo = {}; typoChanged(); return; }
+  const C = t.closest('[data-cap]'); if (C) { S.settings.capStyle = C.dataset.cap; S.settings.typo = {}; S.settings.captions = true; typoChanged(); toast('Sous-titres « ' + (PRESETS[C.dataset.cap]?.label || '') + ' » appliqués'); scheduleSave(); return; }
   const TS = t.closest('[data-tseg]'); if (TS) { const v = TS.dataset.v; setTypo(TS.dataset.tseg, /\.w$/.test(TS.dataset.tseg) ? +v : v); if (TS.dataset.tseg === 'small.w') setTypo('small.wLine', +v); typoChanged(); return; }
   const CP = t.closest('[data-comp]'); if (CP) { const cur = { ...(R.style?.comps || {}) }, on = {}; for (const [id] of COMPS) on[id] = !!cur[id]; on[CP.dataset.comp] = !on[CP.dataset.comp]; setTypo('comps', on); typoChanged(); return; }
   if (t.id === 'resetTypo') { S.settings.typo = {}; typoChanged(); return; }
@@ -615,6 +634,7 @@ $('#btnLogout').addEventListener('click', async () => { await fetch('/api/auth/l
   if (S.settings.lut) loadLut(S.settings.lut).catch(() => { });
   if (brands[0]) S.brand = structuredClone(brands[0]);
   await ensureFonts([S.brand.font, S.brand.display, S.brand.serif, S.brand.caps]);
+  ensureFonts(PRESET_FONTS).then(() => { clearCaptionCache(); if (tab === 'captions') drawStyleCards(); });
   loadIcons(); loadSfxLibrary().then(l => { sfxLib = l; });
   initSeg().then(ok => { if (ok && plan) rebuild({ keepMix: true, panel: tab === 'captions' }); else if (tab === 'captions') renderPanel(); });
   showHome();

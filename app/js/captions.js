@@ -109,11 +109,59 @@ Object.assign(PRESETS, {
     line: { size: 44, w: 600, keyScale: 1 }, comps: { line: 1 }, ghost: false, density: [30, 6],
   },
 });
+/* "Tendance" pack: one-click looks in the spirit of the popular caption plugins (own designs, real Google fonts) */
+const R_ = (family, w, it, kase, size, extra = {}) => ({ fam: 'display', family, w, it, case: kase, size, ...extra });
+Object.assign(PRESETS, {
+  akira: { label: 'Akira bleu', hint: 'Titre large et carré, mot-clé bleu électrique',
+    small: R_('Inter', 800, false, 'upper', 44, { ls: .04 }), key: R_('Unbounded', 900, false, 'upper', 128, { color: '#3D7BFF', fx: 'neon' }),
+    line: { size: 70, w: 900, keyScale: 1.2 }, comps: { stack: 5, line: 1 }, ghost: false, density: [20, 4] },
+  redscript: { label: 'Script rouge', hint: 'Condensé blanc + mot-clé manuscrit rouge',
+    small: R_('Anton', 400, false, 'upper', 62), key: R_('Permanent Marker', 400, false, 'as', 132, { color: '#FF2D3D', fx: 'glow' }),
+    line: { size: 76, w: 400, keyScale: 1.3 }, comps: { stack: 5, stair: 2 }, ghost: false, density: [20, 4] },
+  neonpink: { label: 'Néon rose', hint: 'Lueur rose néon, très lumineux',
+    small: R_('Syne', 700, false, 'as', 50), key: R_('Syne', 800, false, 'upper', 140, { color: '#FF3DCB', fx: 'neon' }),
+    line: { size: 70, w: 800, keyScale: 1.3 }, comps: { stack: 4, stair: 3, line: 1 }, ghost: false, density: [24, 5] },
+  blueimpact: { label: 'Impact bleu', hint: 'Bloc empilé, condensé blanc et bleu',
+    small: R_('Anton', 400, false, 'upper', 78, { ls: .01 }), key: R_('Anton', 400, false, 'upper', 150, { color: '#2F6BFF', fx: 'none' }),
+    line: { size: 92, w: 400, keyScale: 1.25, stroke: 8 }, comps: { stack: 5, line: 2 }, ghost: false, density: [16, 3] },
+  greenglow: { label: 'Vert glow', hint: 'Lettres rondes vert fluo qui brillent',
+    small: R_('Inter', 800, false, 'upper', 46), key: R_('Bowlby One', 400, false, 'upper', 120, { color: '#39FF6A', fx: 'glow' }),
+    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 4, stair: 2 }, ghost: false, density: [20, 4] },
+  serifscript: { label: 'Serif + script', hint: 'Majuscules serif + mot-clé manuscrit rouge',
+    small: R_('Playfair Display', 700, false, 'upper', 46, { ls: .08 }), key: R_('Caveat', 700, false, 'as', 150, { color: '#FF3B3B', fx: 'none' }),
+    line: { size: 64, w: 700, keyScale: 1.4 }, comps: { stack: 5, shoulder: 1 }, ghost: false, density: [22, 4] },
+  orangescript: { label: 'Script orange', hint: 'Condensé + manuscrit orange chaleureux',
+    small: R_('Big Shoulders Display', 800, false, 'upper', 64), key: R_('Permanent Marker', 400, false, 'as', 128, { color: '#FF8A1F', fx: 'glow' }),
+    line: { size: 78, w: 800, keyScale: 1.3 }, comps: { stack: 4, stair: 3 }, ghost: false, density: [20, 4] },
+  duoblue: { label: 'Duo bleu', hint: 'Condensé blanc + script bleu lumineux',
+    small: R_('Bebas Neue', 400, false, 'upper', 76), key: R_('Caveat', 700, false, 'as', 140, { color: '#4DA3FF', fx: 'glow' }),
+    line: { size: 84, w: 400, keyScale: 1.3 }, comps: { stack: 4, stair: 3 }, ghost: false, density: [20, 4] },
+  magenta: { label: 'Impact magenta', hint: 'Mot-clé blanc sur bloc magenta',
+    small: R_('Archivo Black', 400, false, 'upper', 54), key: R_('Archivo Black', 400, false, 'upper', 104, { color: 'white', fx: 'box', box: '#E6179C' }),
+    line: { size: 72, w: 400, keyScale: 1.05 }, comps: { line: 4, stack: 2 }, ghost: false, density: [18, 3] },
+  redwhite: { label: 'Rouge & blanc', hint: 'Gros condensé, le mot prononcé passe en rouge',
+    small: R_('Anton', 400, false, 'upper', 86), key: R_('Anton', 400, false, 'upper', 110, { color: '#FF2D2D', fx: 'none' }),
+    line: { size: 96, w: 400, keyScale: 1.15, stroke: 12, active: true, activeScale: 1.08 }, comps: { line: 1 }, ghost: false, density: [14, 3] },
+  yellowred: { label: 'Jaune & rouge', hint: 'Texte jaune, mot-clé rouge, très percutant',
+    small: R_('Anton', 400, false, 'upper', 74, { color: '#FFD43B' }), key: R_('Anton', 400, false, 'upper', 140, { color: '#FF3030', fx: 'none' }),
+    line: { size: 90, w: 400, keyScale: 1.25, stroke: 10 }, comps: { stack: 4, line: 2 }, ghost: false, density: [16, 3] },
+  goldserif: { label: 'Or luxe', hint: 'Serif dramatique doré en dégradé',
+    small: R_('Inter', 600, false, 'upper', 34, { ls: .2 }), key: R_('Abril Fatface', 400, false, 'as', 150, { color: '#F4C542', fx: 'gradient' }),
+    line: { size: 62, w: 600, keyScale: 1.4 }, comps: { stack: 5, corner: 2 }, ghost: false, density: [24, 5] },
+  cyber: { label: 'Cyber', hint: 'Néon cyan arrondi, ambiance tech',
+    small: R_('Space Grotesk', 600, false, 'as', 48), key: R_('Righteous', 400, false, 'upper', 130, { color: '#00E5FF', fx: 'neon' }),
+    line: { size: 70, w: 600, keyScale: 1.3 }, comps: { stair: 4, stack: 3 }, ghost: false, density: [24, 5] },
+  cartoon: { label: 'Cartoon', hint: 'Lettres rondes jaunes, gros contour',
+    small: R_('Lilita One', 400, false, 'upper', 80), key: R_('Lilita One', 400, false, 'upper', 104, { color: '#FFE14D', fx: 'none' }),
+    line: { size: 88, w: 400, keyScale: 1.15, stroke: 14, active: true, activeScale: 1.1 }, comps: { line: 1 }, ghost: false, density: [14, 3] },
+});
+for (const k of ['akira', 'redscript', 'neonpink', 'blueimpact', 'greenglow', 'serifscript', 'orangescript', 'duoblue', 'magenta', 'redwhite', 'yellowred', 'goldserif', 'cyber', 'cartoon']) PRESETS[k].cat = 'Tendance';
+export const PRESET_FONTS = [...new Set(Object.values(PRESETS).flatMap(p => [p.small.family, p.key.family]).filter(Boolean))];
 const CAT = { neon: 'Créateurs', lime: 'Créateurs', violet: 'Créateurs', createur: 'Créateurs', podcast: 'Créateurs', hormozi: 'Créateurs', impact: 'Créateurs',
   editorial: 'Éditorial', serif: 'Éditorial', mixserif: 'Éditorial', softline: 'Éditorial',
   highlight: 'Blocs', redbox: 'Blocs', bluebox: 'Blocs', banner: 'Blocs', minimal: 'Minimal', smallcenter: 'Minimal', karaoke: 'Minimal' };
 for (const [k, c] of Object.entries(CAT)) PRESETS[k].cat = c;
-export const PRESET_CATS = ['Créateurs', 'Éditorial', 'Blocs', 'Minimal'];
+export const PRESET_CATS = ['Tendance', 'Créateurs', 'Éditorial', 'Blocs', 'Minimal'];
 /* legacy ids from v1 projects */
 const ALIAS = { serifmix: 'serif', neonglow: 'neon' };
 
