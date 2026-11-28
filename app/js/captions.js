@@ -181,12 +181,15 @@ for (const [id, label, col] of [['emberviolet', 'Braise violet', '#9B5CFF'], ['e
   PRESETS[id] = { ...PRESETS.ember, label, hint: 'Style Braise, mot-clé ' + label.split(' ')[1], key: { ...PRESETS.ember.key, color: col }, cat: 'Motion pro' };
 }
 for (const k of ['akira', 'redscript', 'neonpink', 'blueimpact', 'greenglow', 'serifscript', 'orangescript', 'duoblue', 'magenta', 'redwhite', 'yellowred', 'goldserif', 'cyber', 'cartoon']) PRESETS[k].cat = 'Tendance';
+/* curation: near-duplicates are hidden from the galleries (still used by the reference templates and old projects) */
+const HIDDEN = ['embercyan', 'emberred', 'impact', 'lime', 'violet', 'mixserif', 'softline', 'bluebox', 'smallcenter', 'orangescript', 'duoblue', 'neonpink', 'yellowred', 'greenglow', 'magenta'];
+for (const id of HIDDEN) if (PRESETS[id]) PRESETS[id].hidden = true;
 export const PRESET_FONTS = [...new Set(Object.values(PRESETS).flatMap(p => [p.small.family, p.key.family]).filter(Boolean))];
 const CAT = { neon: 'Créateurs', lime: 'Créateurs', violet: 'Créateurs', createur: 'Créateurs', podcast: 'Créateurs', hormozi: 'Créateurs', impact: 'Créateurs',
   editorial: 'Éditorial', serif: 'Éditorial', mixserif: 'Éditorial', softline: 'Éditorial',
-  highlight: 'Blocs', redbox: 'Blocs', bluebox: 'Blocs', banner: 'Blocs', minimal: 'Minimal', smallcenter: 'Minimal', karaoke: 'Minimal' };
+  highlight: 'Blocs', redbox: 'Blocs', bluebox: 'Blocs', banner: 'Blocs', minimal: 'Éditorial', smallcenter: 'Éditorial', karaoke: 'Créateurs' };
 for (const [k, c] of Object.entries(CAT)) PRESETS[k].cat = c;
-export const PRESET_CATS = ['Motion pro', 'Tendance', 'Créateurs', 'Éditorial', 'Blocs', 'Minimal'];
+export const PRESET_CATS = ['Motion pro', 'Tendance', 'Créateurs', 'Éditorial', 'Blocs'];
 /* legacy ids from v1 projects */
 const ALIAS = { serifmix: 'serif', neonglow: 'neon' };
 
