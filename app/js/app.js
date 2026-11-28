@@ -42,7 +42,7 @@ function upload(file, onP) {
     const x = new XMLHttpRequest(); x.open('POST', '/api/upload?name=' + encodeURIComponent(file.name));
     x.upload.onprogress = e => onP?.(e.loaded / e.total);
     x.onload = () => x.status < 300 ? res(JSON.parse(x.responseText)) : rej(new Error(x.responseText));
-    x.onerror = () => rej(new Error('Le serveur Cadence ne répond pas.')); x.send(file);
+    x.onerror = () => rej(new Error('Le serveur Kadro ne répond pas.')); x.send(file);
   });
 }
 /* "90" + "%" -> "90%", "vrai" + "?" -> "vrai?" (Whisper sometimes splits symbols off) */
@@ -218,7 +218,7 @@ function renderPanel() {
   const p = $('#panel');
   if (tab === 'templates') {
     const all = [...TEMPLATES, ...myStyles];
-    p.innerHTML = `<h3>Styles de montage</h3><p class="sub">Choisis un style : Cadence applique le montage, les sous-titres, la couleur (avec LUT), le motion et le son. Passe la souris sur une vignette pour la voir bouger.</p>
+    p.innerHTML = `<h3>Styles de montage</h3><p class="sub">Choisis un style : Kadro applique le montage, les sous-titres, la couleur (avec LUT), le motion et le son. Passe la souris sur une vignette pour la voir bouger.</p>
     <div class="note small">Pour <b>mélanger</b> : choisis un style ici, puis change les sous-titres, la couleur ou le montage dans les autres onglets. Enregistre le résultat dans « Mes styles ».</div>
     ${TEMPLATE_CATS.map(cat => { const list = all.filter(x => x.cat === cat); if (cat === 'Mes styles') return `<h4>Mes styles</h4><div class="sgrid3">${list.map(x => `<button class="scard v ${S.settings.template === x.id ? 'on' : ''}" data-tpl="${x.id}"><canvas width="216" height="384" data-tplprev="${x.id}"></canvas><div><b>${esc(x.name)}</b></div></button>`).join('')}<button class="scard v add" id="saveStyle"><div class="plus">+</div><div><b>Enregistrer</b></div></button></div>`;
       return `<h4>${cat}</h4><div class="sgrid3">${list.map(x => `<button class="scard v ${S.settings.template === x.id ? 'on' : ''}" data-tpl="${x.id}" title="${esc(x.desc)}"><video src="/app/refs/${x.ref}.mp4" poster="/app/refs/${x.ref}.jpg" muted loop playsinline preload="none"></video><div><b>${x.name}</b></div></button>`).join('')}</div>`; }).join('')}`;
@@ -239,7 +239,7 @@ function renderPanel() {
     drawThumbs('look');
     return;
   }
-  if (tab === 'layout') p.innerHTML = `<h3>Style de montage</h3><p class="sub">Choisis la structure : Cadence place zooms, cartes et b-rolls tout seul.</p>
+  if (tab === 'layout') p.innerHTML = `<h3>Style de montage</h3><p class="sub">Choisis la structure : Kadro place zooms, cartes et b-rolls tout seul.</p>
     <div class="cards">${LAYOUTS.map(([id, t, d, sc]) => `<button class="lcard ${S.settings.layout === id ? 'on' : ''}" data-layout="${id}"><div class="schema">${sc}</div><div><b>${t}</b><small>${d}</small></div></button>`).join('')}</div>
     <h4>Rythme du montage</h4>${seg('motion', [[0, 'Sobre'], [1, 'Dynamique'], [2, 'Intense']])}
     <p class="muted small" style="margin-top:10px">Sobre : peu d'effets, très propre. Intense : zooms à chaque phrase, cartes fréquentes, icônes et impacts.</p>`;
@@ -309,9 +309,9 @@ function renderPanel() {
     ${sw('sfx', 'Sound design automatique')}${range('sfxVol', 'Effets sonores', 0, 1.5, .05, pct)}${range('voiceVol', 'Voix', 0, 1.5, .05, pct)}${range('musicVol', 'Musique', 0, .6, .01, pct)}${range('duck', 'Musique sous la voix', .05, 1, .05, pct)}
     <h4>Écouter les sons</h4>
     <div class="chipset">${[['whoosh', 'Whoosh'], ['swish', 'Swish'], ['pop', 'Pop'], ['click', 'Clic'], ['boom', 'Impact'], ['riser', 'Montée'], ['ding', 'Ding'], ['tick', 'Tic']].map(([k, l]) => `<button class="tchip" data-aud="${k}">▶ ${l}${sfxLib[k]?.length ? ' ★' : ''}</button>`).join('')}</div>
-    <p class="muted small">★ = son de ton pack. Sans pack, Cadence utilise ses sons intégrés.</p>
+    <p class="muted small">★ = son de ton pack. Sans pack, Kadro utilise ses sons intégrés.</p>
     <h4>Mes packs SFX</h4>
-    <div class="note">Pour un rendu identique à tes montages After Effects, dépose tes propres sons dans le dossier <code>sfx</code> de Cadence, rangés par type : <code>whoosh</code>, <code>swish</code>, <code>pop</code>, <code>click</code>, <code>boom</code>, <code>riser</code>, <code>ding</code>, <code>tick</code>… Ils remplacent alors les sons intégrés.<br><br><b>Chargés :</b> ${counts.replace(/[a-z]+ : 0( · )?/g, '') || 'aucun, sons intégrés utilisés'}</div>
+    <div class="note">Pour un rendu identique à tes montages After Effects, dépose tes propres sons dans le dossier <code>sfx</code> de Kadro, rangés par type : <code>whoosh</code>, <code>swish</code>, <code>pop</code>, <code>click</code>, <code>boom</code>, <code>riser</code>, <code>ding</code>, <code>tick</code>… Ils remplacent alors les sons intégrés.<br><br><b>Chargés :</b> ${counts.replace(/[a-z]+ : 0( · )?/g, '') || 'aucun, sons intégrés utilisés'}</div>
     <div class="row"><button class="btn small" id="openSfx">Ouvrir le dossier SFX</button><button class="btn small" id="reloadSfx">Recharger</button></div>`;
   }
 }

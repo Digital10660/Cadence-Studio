@@ -326,6 +326,11 @@ class Handler(BaseHTTPRequestHandler):
             p, q = unquote(u.path), parse_qs(u.query)
             if p in ("/", "/index.html"):
                 return self.send_file(os.path.join(APP, "index.html"))
+            if p in ("/site", "/site/", "/accueil"):
+                return self.send_file(os.path.join(APP, "site.html"))
+            if p == "/api/public/plans":
+                c = db.get_settings()
+                return self.send_json({k: c[k] for k in ("app_name", "currency", "price_pro", "price_business", "trial_days", "free_exports_month", "signups_open")})
             if p in ("/admin", "/admin/"):
                 return self.send_file(os.path.join(APP, "admin.html"))
             if p == "/api/admin/overview":

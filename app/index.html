@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cadence Studio</title>
+<title>Kadro Studio</title>
 <script>
 /* Opened as a plain file (C:/...): the studio only works through its local server. */
 if (location.protocol === 'file:') {
   fetch('http://127.0.0.1:8790/api/status', { mode: 'no-cors' }).then(() => location.replace('http://127.0.0.1:8790/')).catch(() => {
     const show = () => {
-      document.body.innerHTML = '<div style="font:16px/1.6 Segoe UI,sans-serif;max-width:560px;margin:12vh auto;padding:32px;border-radius:18px;background:#131317;color:#EDEDF2;box-shadow:0 20px 60px rgba(0,0,0,.4)"><h2 style="margin:0 0 10px">Cadence Studio n\u2019est pas lancé</h2><p>Ce fichier ne s\u2019ouvre pas directement.</p><p>Double-clique sur <b>« Lancer Cadence Studio »</b> sur ton bureau (ou sur <b>Lancer Cadence.bat</b> dans le dossier). Le studio s\u2019ouvre alors tout seul dans ton navigateur, à l\u2019adresse <b>http://127.0.0.1:8790</b>.</p><p style="color:#8C8C9A">Garde la fenêtre noire ouverte pendant que tu travailles.</p></div>';
+      document.body.innerHTML = '<div style="font:16px/1.6 Segoe UI,sans-serif;max-width:560px;margin:12vh auto;padding:32px;border-radius:18px;background:#131317;color:#EDEDF2;box-shadow:0 20px 60px rgba(0,0,0,.4)"><h2 style="margin:0 0 10px">Kadro n\u2019est pas lancé</h2><p>Ce fichier ne s\u2019ouvre pas directement.</p><p>Double-clique sur <b>« Lancer Cadence Studio »</b> sur ton bureau (ou sur <b>Lancer Cadence.bat</b> dans le dossier). Le studio s\u2019ouvre alors tout seul dans ton navigateur, à l\u2019adresse <b>http://127.0.0.1:8790</b>.</p><p style="color:#8C8C9A">Garde la fenêtre noire ouverte pendant que tu travailles.</p></div>';
       document.body.style.background = '#0B0B0E';
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show();
@@ -24,7 +24,7 @@ if (location.protocol === 'file:') {
 </head>
 <body>
 <header class="top">
-  <div class="mark"><span class="logo-dot"></span>Cadence <em>Studio</em></div>
+  <div class="mark"><span class="logo-dot"></span>Kadro <em>Studio</em></div>
   <input id="projName" class="proj-name" value="Nouveau projet" spellcheck="false" aria-label="Nom du projet">
   <div class="top-actions">
     <span id="saveState" class="muted small"></span>
@@ -72,14 +72,14 @@ if (location.protocol === 'file:') {
 <!-- accounts -->
 <div class="auth" id="auth" hidden>
   <form class="auth-card" id="authForm" autocomplete="on">
-    <div class="auth-brand"><span class="logo-dot big"></span><div><h1>Cadence Studio</h1><p id="authSub">Connecte-toi pour retrouver tes projets.</p></div></div>
+    <div class="auth-brand"><span class="logo-dot big"></span><div><h1>Kadro</h1><p id="authSub">Connecte-toi pour retrouver tes projets.</p></div></div>
     <div class="seg auth-tabs"><button type="button" data-mode="login" class="on">Se connecter</button><button type="button" data-mode="register">Créer un compte</button></div>
     <label class="fld" id="fldName" hidden><span>Ton nom</span><input class="inp" name="name" autocomplete="name" placeholder="Ex. Stève"></label>
     <label class="fld"><span>E-mail</span><input class="inp" name="email" type="email" autocomplete="email" required placeholder="toi@exemple.com"></label>
     <label class="fld"><span>Mot de passe</span><input class="inp" name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="8 caractères minimum"></label>
     <p class="auth-err" id="authErr" hidden></p>
     <button class="btn primary auth-go" id="authGo" type="submit">Se connecter</button>
-    <p class="muted small auth-note">Ton compte et tes projets sont enregistrés sur cet ordinateur : Cadence fonctionne même sans internet.</p>
+    <p class="muted small auth-note">Ton compte et tes projets sont enregistrés sur cet ordinateur : Kadro fonctionne même sans internet.</p>
   </form>
 </div>
 <div class="menu" id="userMenu" hidden><div class="menu-head"><b id="menuName"></b><small id="menuEmail"></small><small id="menuPlan" class="plan-tag"></small></div><a id="lnkAdmin" class="menu-link" href="/admin" hidden>Tableau de bord admin</a><button id="btnLogout">Se déconnecter</button></div>
@@ -87,19 +87,19 @@ if (location.protocol === 'file:') {
 <!-- start screen -->
 <div class="home" id="home">
   <div class="home-inner">
-    <div class="home-top"><div class="home-title"><span class="logo-dot big"></span><div><h1>Cadence Studio</h1><p>Ton monteur personnel : sous-titres premium, motion design et sound design, sans After Effects.</p></div></div><button id="btnUserHome" class="btn ghost user-chip" title="Mon compte"><span class="avatar" id="userAvatarHome"></span><span id="userNameHome"></span></button></div>
+    <div class="home-top"><div class="home-title"><span class="logo-dot big"></span><div><h1>Kadro</h1><p>Ton monteur personnel : sous-titres premium, motion design et sound design, sans After Effects.</p></div></div><button id="btnUserHome" class="btn ghost user-chip" title="Mon compte"><span class="avatar" id="userAvatarHome"></span><span id="userNameHome"></span></button></div>
     <div class="starts">
       <label class="start drop" id="dropMain">
         <input type="file" id="fileMain" accept="video/*,audio/*" hidden>
         <div class="start-ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></div>
         <h2>Monter une vidéo</h2>
-        <p>Glisse ta vidéo face caméra (ou un audio de voix off). Cadence la transcrit, choisit les mots-clés et monte tout.</p>
+        <p>Glisse ta vidéo face caméra (ou un audio de voix off). Kadro la transcrit, choisit les mots-clés et monte tout.</p>
         <span class="btn primary">Choisir un fichier</span>
       </label>
       <div class="start" id="startText">
         <div class="start-ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg></div>
         <h2>Motion design à partir d'un texte</h2>
-        <p>Colle ton script : Cadence crée une vidéo 100 % typographie animée, à habiller avec ta musique.</p>
+        <p>Colle ton script : Kadro crée une vidéo 100 % typographie animée, à habiller avec ta musique.</p>
         <textarea id="scriptText" rows="4" placeholder="Ex. : 90 % des marques perdent leur audience. Pas parce que leur produit est mauvais. Mais parce que leur message n'est pas clair."></textarea>
         <button class="btn primary" id="btnFromText">Créer la vidéo</button>
       </div>

@@ -73,7 +73,7 @@ def init(data_dir):
 
 
 # ---------------------------------------------------------------- activity log & app settings
-DEFAULT_SETTINGS = {"app_name": "Cadence Studio", "currency": "EUR", "price_pro": 19.0, "price_business": 49.0,
+DEFAULT_SETTINGS = {"app_name": "Kadro", "currency": "EUR", "price_pro": 19.0, "price_business": 49.0,
                     "signups_open": True, "trial_days": 0, "free_exports_month": 10}
 
 

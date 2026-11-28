@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kadro — Tes vidéos montées comme un pro, en un clic</title>
+<meta name="description" content="Kadro monte tes vidéos courtes tout seul : sous-titres animés premium, motion design, étalonnage et sound design. Sans After Effects.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:ital,wght@0,700;0,800;1,700&display=swap">
+<style>
+  :root {
+    --forest: #0B3A27; --forest2: #0F4A32; --deep: #062417; --lime: #A6E85A; --lime2: #C6F59A; --mint: #EAF7DF;
+    --ink: #0F2A1D; --text: #1B2A22; --muted: #5E6E64; --line: #E6ECE7; --soft: #F4F7F3; --white: #FFFFFF;
+    --r: 22px; --font: "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px/1.6 var(--font); color: var(--text); background: var(--white); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { color: inherit; text-decoration: none; }
+  img, svg { display: block; }
+  .wrap { width: min(1160px, 100% - 40px); margin: 0 auto; }
+  h1, h2, h3 { margin: 0; letter-spacing: -.03em; line-height: 1.08; color: var(--ink); }
+  h2 { font-size: clamp(30px, 4.2vw, 46px); }
+  p { margin: 0; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; background: var(--mint); color: #2C6B3D; font-size: 12.5px; font-weight: 700; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 22px; border-radius: 99px; font-weight: 700; font-size: 15px; border: 1.5px solid transparent; cursor: pointer; transition: transform .15s, box-shadow .2s, background .2s; font-family: inherit; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-lime { background: var(--lime); color: var(--ink); box-shadow: 0 8px 24px rgba(166,232,90,.35); }
+  .btn-lime:hover { background: #B4EE6E; }
+  .btn-ghost { border-color: rgba(255,255,255,.55); color: #fff; }
+  .btn-ghost:hover { background: rgba(255,255,255,.1); }
+  .btn-dark { background: var(--forest); color: #fff; }
+  .btn-dark:hover { background: var(--forest2); }
+  .btn-line { border-color: var(--line); color: var(--ink); background: #fff; }
+  /* nav */
+  .nav { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: min(1160px, 100% - 28px); z-index: 50; display: flex; align-items: center; gap: 20px; padding: 10px 12px 10px 20px; border-radius: 99px; transition: background .3s, box-shadow .3s; }
+  .nav.solid { background: rgba(255,255,255,.88); backdrop-filter: blur(14px); box-shadow: 0 10px 40px rgba(6,36,23,.12); }
+  .logo { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 21px; letter-spacing: -.03em; color: #fff; }
+  .nav.solid .logo, .nav.solid .links a { color: var(--ink); }
+  .star { width: 26px; height: 26px; }
+  .links { display: flex; gap: 26px; margin-left: 26px; }
+  .links a { color: rgba(255,255,255,.85); font-weight: 600; font-size: 14.5px; }
+  .links a:hover { color: #fff; } .nav.solid .links a:hover { color: #2C6B3D; }
+  .nav .sp { flex: 1; }
+  .nav .login { color: #fff; font-weight: 600; font-size: 14.5px; padding: 0 8px; }
+  .nav.solid .login { color: var(--ink); }
+  .nav .btn { padding: 10px 18px; font-size: 14px; }
+  /* hero */
+  .hero { position: relative; background: radial-gradient(1200px 600px at 50% -10%, #1C6A43 0%, transparent 60%), linear-gradient(180deg, var(--deep) 0%, var(--forest) 34%, #2E8A45 70%, var(--lime) 100%); color: #fff; padding: 150px 0 0; overflow: hidden; }
+  .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 180px; background: linear-gradient(180deg, transparent, #fff); }
+  .hero .center { text-align: center; position: relative; z-index: 2; }
+  .badge { display: inline-flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 99px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); font-size: 13px; color: rgba(255,255,255,.88); }
+  .badge b { background: var(--lime); color: var(--ink); border-radius: 99px; padding: 4px 11px; font-size: 12px; }
+  .hero h1 { color: #fff; font-size: clamp(40px, 6.4vw, 76px); margin: 24px auto 18px; max-width: 900px; }
+  .hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--lime), #E6FFB8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero .lead { max-width: 620px; margin: 0 auto 30px; color: rgba(255,255,255,.8); font-size: 18px; }
+  .ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .phones { position: relative; z-index: 2; display: flex; justify-content: center; align-items: flex-end; gap: 28px; margin-top: 64px; height: 470px; }
+  .phone { width: 230px; height: 470px; border-radius: 40px; background: #0A0F0C; padding: 9px; box-shadow: 0 40px 80px rgba(0,0,0,.35), inset 0 0 0 2px #2A332D; position: relative; flex: none; }
+  .phone:nth-child(1), .phone:nth-child(3) { height: 420px; transform: translateY(20px); }
+  .phone:nth-child(2) { width: 250px; height: 500px; }
+  .screen { width: 100%; height: 100%; border-radius: 32px; overflow: hidden; position: relative; }
+  .notch { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: 80px; height: 22px; border-radius: 99px; background: #0A0F0C; z-index: 3; }
+  .s1 { background: radial-gradient(circle at 50% 30%, #F2C9A0 0 14%, transparent 15%), radial-gradient(ellipse at 50% 78%, #3B5C4A 0 34%, transparent 35%), linear-gradient(160deg, #2E3B33, #101814); }
+  .s2 { background: radial-gradient(circle at 50% 30%, #E9B892 0 15%, transparent 16%), radial-gradient(ellipse at 50% 80%, #EDE6DA 0 36%, transparent 37%), linear-gradient(160deg, #6F8F5E, #23361E); }
+  .s3 { background: radial-gradient(circle at 50% 31%, #C98F6B 0 14%, transparent 15%), radial-gradient(ellipse at 50% 79%, #1E2B4A 0 34%, transparent 35%), linear-gradient(160deg, #3C3A55, #14141F); }
+  .cap { position: absolute; left: 0; right: 0; bottom: 26%; text-align: center; font-family: Poppins, sans-serif; line-height: .92; }
+  .cap small { display: block; color: #fff; font-weight: 700; font-style: italic; font-size: 19px; text-shadow: 0 3px 6px rgba(0,0,0,.55); }
+  .cap b { display: inline-block; font-weight: 800; font-size: 40px; letter-spacing: -.02em; text-shadow: 0 4px 8px rgba(0,0,0,.6); animation: pop 3.6s infinite; }
+  .cap b i { font-style: normal; }
+  .c-lime b { color: #9BE15D; } .c-orange b { color: #FF7A2E; } .c-violet b { color: #A77BFF; }
+  .phone:nth-child(2) .cap b { animation-delay: .9s; } .phone:nth-child(3) .cap b { animation-delay: 1.8s; }
+  @keyframes pop { 0% { opacity: 0; transform: translateY(14px) scale(1.15); filter: blur(10px) brightness(2.2); } 10% { opacity: 1; transform: none; filter: blur(0) brightness(1.9); } 30% { filter: brightness(1.15); } 85% { opacity: 1; filter: brightness(1.1); } 100% { opacity: 0; } }
+  .ui { position: absolute; right: 10px; bottom: 70px; display: flex; flex-direction: column; gap: 12px; z-index: 2; }
+  .ui span { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.18); backdrop-filter: blur(4px); }
+  .float { position: absolute; z-index: 1; background: rgba(9,40,26,.72); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 12px 14px; color: #fff; font-size: 12.5px; backdrop-filter: blur(8px); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  .float b { display: block; font-size: 15px; } .float .up { color: var(--lime); font-weight: 700; }
+  .f1 { left: 4%; top: 46%; transform: rotate(-8deg); } .f2 { right: 4%; top: 40%; transform: rotate(7deg); }
+  .bars { display: flex; gap: 4px; align-items: flex-end; height: 34px; margin-top: 8px; }
+  .bars i { width: 6px; border-radius: 3px; background: var(--lime); opacity: .85; }
+  /* formats */
+  .formats { padding: 30px 0 70px; text-align: center; }
+  .formats p { color: var(--muted); font-size: 13.5px; font-weight: 600; margin-bottom: 18px; }
+  .flist { display: flex; justify-content: center; gap: 44px; flex-wrap: wrap; color: #34463B; font-weight: 800; font-size: 17px; opacity: .8; }
+  .flist span { display: flex; align-items: center; gap: 8px; }
+  .flist svg { width: 22px; height: 22px; }
+  /* statement */
+  .statement { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: end; padding: 30px 0 70px; }
+  .statement h2 { font-size: clamp(32px, 4.4vw, 52px); }
+  .statement p { color: var(--muted); font-size: 17px; margin-bottom: 20px; }
+  /* bento */
+  section { scroll-margin-top: 90px; }
+  .bento { display: grid; grid-template-columns: 1.1fr 1.3fr 1fr; grid-template-rows: auto auto; gap: 16px; padding-bottom: 100px; }
+  .card { background: var(--soft); border: 1px solid var(--line); border-radius: var(--r); padding: 26px; position: relative; overflow: hidden; }
+  .card h3 { font-size: 19px; margin-bottom: 8px; } .card p { color: var(--muted); font-size: 14.5px; }
+  .b1 { grid-row: span 3; display: flex; flex-direction: column; }
+  .b5 { grid-column: 2 / span 2; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  .b5 .glow { min-height: 0; }
+  .wave { flex: 1; display: flex; align-items: flex-end; gap: 7px; padding-top: 26px; min-height: 220px; }
+  .wave i { flex: 1; border-radius: 4px; background: linear-gradient(180deg, #CFEAB9, #E9F4E1); }
+  .wave i.hot { background: linear-gradient(180deg, var(--lime), #6BBF3C); }
+  .pct { position: absolute; top: 120px; left: 50%; transform: translateX(-50%); background: var(--lime); color: var(--ink); font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 99px; }
+  .b2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0; background: none; border: 0; }
+  .b2 .card { padding: 22px; }
+  .chips { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .chips span { padding: 6px 10px; border-radius: 10px; background: #fff; border: 1px solid var(--line); font-size: 12px; font-weight: 700; }
+  .curve { height: 90px; margin-top: 10px; }
+  .b3 { grid-column: span 1; }
+  .looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 16px; }
+  .looks i { aspect-ratio: 3/4; border-radius: 10px; }
+  .b4 { grid-column: span 2; display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; align-items: center; }
+  .styles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .styles div { aspect-ratio: 9/12; border-radius: 14px; background: linear-gradient(160deg, #24332A, #0D1711); display: grid; place-items: center; font-family: Poppins, sans-serif; font-weight: 800; font-size: 22px; text-shadow: 0 3px 6px rgba(0,0,0,.6); }
+  .glow { display: grid; place-items: center; min-height: 150px; }
+  .glow span { width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, rgba(166,232,90,.7), transparent 65%); display: grid; place-items: center; }
+  /* features */
+  .feature { display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: center; padding: 50px 0; }
+  .feature.rev .vis { order: 2; }
+  .feature h2 { font-size: clamp(28px, 3.6vw, 40px); margin: 14px 0; }
+  .feature p.lead { color: var(--muted); font-size: 16.5px; margin-bottom: 18px; }
+  .checks { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 10px; }
+  .checks li { display: flex; gap: 10px; align-items: center; font-weight: 600; color: #2A3A30; }
+  .checks li::before { content: "✓"; width: 22px; height: 22px; border-radius: 50%; background: var(--forest); color: #fff; font-size: 12px; display: grid; place-items: center; flex: none; }
+  .vis { position: relative; min-height: 360px; border-radius: 28px; background: radial-gradient(600px 300px at 30% 20%, #EAF7DF, transparent), var(--soft); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; }
+  .mock { width: 78%; background: #fff; border-radius: 18px; box-shadow: 0 30px 60px rgba(6,36,23,.12); padding: 18px; }
+  .mock .row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .mock .row:last-child { border-bottom: 0; }
+  .mock .bar { height: 8px; border-radius: 99px; background: var(--mint); overflow: hidden; width: 45%; }
+  .mock .bar i { display: block; height: 100%; background: var(--lime); }
+  .tl { width: 82%; background: #0E1712; border-radius: 18px; padding: 16px; box-shadow: 0 30px 60px rgba(6,36,23,.25); color: #CFE7C2; font-size: 12px; }
+  .tl .track { height: 28px; border-radius: 8px; margin: 8px 0; display: flex; gap: 4px; }
+  .tl .track i { border-radius: 6px; }
+  .preview { width: 160px; aspect-ratio: 9/16; border-radius: 18px; margin: 0 auto 10px; background: linear-gradient(160deg, #3A5A47, #101A14); position: relative; overflow: hidden; }
+  .preview .cap { bottom: 30%; } .preview .cap b { font-size: 28px; color: #9BE15D; } .preview .cap small { font-size: 14px; }
+  /* how */
+  .how { background: var(--soft); border-radius: 36px; padding: 70px 50px; margin: 60px 0; text-align: center; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 40px; text-align: left; }
+  .step { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 26px; }
+  .step .n { width: 40px; height: 40px; border-radius: 12px; background: var(--forest); color: var(--lime); font-weight: 800; display: grid; place-items: center; margin-bottom: 16px; }
+  .step h3 { font-size: 18px; margin-bottom: 6px; } .step p { color: var(--muted); font-size: 14.5px; }
+  /* use cases */
+  .cases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 36px; }
+  .case { border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); background: #fff; }
+  .case .top { height: 170px; position: relative; }
+  .case .top span { position: absolute; left: 14px; bottom: 14px; background: var(--forest); color: #fff; padding: 8px 12px; border-radius: 12px; font-weight: 700; font-size: 13.5px; }
+  .case .body { padding: 18px 20px 22px; } .case h3 { font-size: 17px; margin-bottom: 6px; } .case p { color: var(--muted); font-size: 14.5px; }
+  /* pricing */
+  .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; align-items: stretch; }
+  .plan { border: 1px solid var(--line); border-radius: 26px; padding: 30px; background: #fff; display: flex; flex-direction: column; }
+  .plan.pop { background: linear-gradient(170deg, var(--forest), var(--deep)); color: #fff; border: 0; box-shadow: 0 30px 70px rgba(6,36,23,.3); transform: translateY(-8px); }
+  .plan.pop h3, .plan.pop .price { color: #fff; } .plan.pop .muted { color: rgba(255,255,255,.7); }
+  .plan h3 { font-size: 19px; display: flex; align-items: center; justify-content: space-between; }
+  .plan .price { font-size: 42px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); margin: 14px 0 4px; }
+  .plan .price small { font-size: 15px; font-weight: 600; color: var(--muted); }
+  .plan.pop .price small { color: rgba(255,255,255,.7); }
+  .plan ul { list-style: none; padding: 0; margin: 22px 0 26px; display: grid; gap: 10px; flex: 1; }
+  .plan li { display: flex; gap: 10px; font-size: 14.5px; }
+  .plan li::before { content: "✓"; color: #2C8A45; font-weight: 800; }
+  .plan.pop li::before { color: var(--lime); }
+  .muted { color: var(--muted); }
+  /* faq */
+  .faq { display: grid; grid-template-columns: 1fr 1.4fr; gap: 50px; padding: 100px 0 60px; }
+  .faq .help { margin-top: 30px; background: var(--soft); border: 1px solid var(--line); border-radius: var(--r); padding: 24px; }
+  .faq .help h3 { font-size: 18px; margin: 10px 0 6px; } .faq .help p { color: var(--muted); font-size: 14.5px; margin-bottom: 16px; }
+  details { background: var(--soft); border: 1px solid var(--line); border-radius: 16px; padding: 0 20px; margin-bottom: 10px; }
+  summary { list-style: none; cursor: pointer; padding: 18px 0; font-weight: 700; color: var(--ink); display: flex; justify-content: space-between; gap: 14px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-size: 22px; line-height: 1; color: #2C8A45; transition: transform .2s; }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { color: var(--muted); padding-bottom: 18px; font-size: 15px; }
+  /* cta */
+  .cta { background: radial-gradient(700px 300px at 85% 0%, rgba(166,232,90,.28), transparent), linear-gradient(135deg, var(--deep), var(--forest)); border-radius: 36px; padding: 60px; color: #fff; display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; margin: 40px 0 90px; overflow: hidden; }
+  .cta h2 { color: #fff; } .cta p { color: rgba(255,255,255,.75); margin: 16px 0 26px; font-size: 17px; }
+  .cta .dash { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 22px; padding: 20px; }
+  .cta .dash .bars i { width: 14px; }
+  .ring { width: 74px; height: 74px; border-radius: 50%; background: conic-gradient(var(--lime) 0 74%, rgba(255,255,255,.12) 0); display: grid; place-items: center; }
+  .ring b { width: 58px; height: 58px; border-radius: 50%; background: var(--forest); display: grid; place-items: center; font-size: 15px; }
+  /* footer */
+  footer { border-top: 1px solid var(--line); padding: 60px 0 30px; }
+  .ftop { display: flex; justify-content: space-between; align-items: flex-start; gap: 30px; flex-wrap: wrap; }
+  .ftop h3 { font-size: 26px; max-width: 420px; }
+  footer .logo { color: var(--ink); font-size: 34px; }
+  .fcols { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 30px; margin: 46px 0 30px; }
+  .fcols h4 { margin: 0 0 12px; font-size: 13px; color: var(--ink); }
+  .fcols a { display: block; color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+  .fcols a:hover { color: #2C8A45; }
+  .fbot { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; padding-top: 22px; border-top: 1px solid var(--line); flex-wrap: wrap; gap: 10px; }
+  .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (max-width: 960px) {
+    .links { display: none; }
+    .statement, .feature, .faq, .cta { grid-template-columns: 1fr; gap: 30px; }
+    .feature.rev .vis { order: 0; }
+    .bento { grid-template-columns: 1fr; } .b1 { grid-row: auto; } .b5 { grid-column: auto; } .b4 { grid-column: auto; grid-template-columns: 1fr; } .b2 { grid-template-columns: 1fr; }
+    .steps, .cases, .plans { grid-template-columns: 1fr; }
+    .plan.pop { transform: none; }
+    .phones { height: 380px; gap: 12px; } .phone { width: 160px; height: 330px; border-radius: 30px; } .phone:nth-child(2) { width: 180px; height: 370px; } .phone:nth-child(1), .phone:nth-child(3) { height: 300px; }
+    .cap b { font-size: 28px; } .cap small { font-size: 14px; }
+    .float { display: none; }
+    .how, .cta { padding: 40px 22px; }
+    .fcols { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) { .phone:nth-child(1), .phone:nth-child(3) { display: none; } .nav .login { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .cap b { animation: none; } .reveal { opacity: 1; transform: none; transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="star" viewBox="0 0 32 32"><path d="M16 2v28M2 16h28M6.1 6.1l19.8 19.8M25.9 6.1L6.1 25.9" stroke="#A6E85A" stroke-width="3.2" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<nav class="nav" id="nav">
+  <a href="#" class="logo"><svg class="star"><use href="#star"/></svg><span class="appname">Kadro</span></a>
+  <div class="links"><a href="#fonctions">Fonctions</a><a href="#comment">Comment ça marche</a><a href="#tarifs">Tarifs</a><a href="#faq">FAQ</a></div>
+  <span class="sp"></span>
+  <a class="login" href="/">Se connecter</a>
+  <a class="btn btn-lime" href="/">Essayer gratuitement</a>
+</nav>
+
+<header class="hero">
+  <div class="wrap center">
+    <span class="badge">Le monteur IA pour les vidéos courtes <b>Nouveau</b></span>
+    <h1>Tes vidéos montées <em>comme un pro</em>, en un clic</h1>
+    <p class="lead">Importe ta vidéo face caméra : <span class="appname">Kadro</span> la transcrit, place des sous-titres animés premium, du motion design, l’étalonnage et le sound design. Sans After Effects.</p>
+    <div class="ctas"><a class="btn btn-lime" href="/">Commencer gratuitement</a><a class="btn btn-ghost" href="#comment">Voir comment ça marche</a></div>
+  </div>
+  <div class="float f1"><span style="color:rgba(255,255,255,.65)">Montage</span><b>Automatique</b><span class="up">en quelques minutes</span></div>
+  <div class="float f2"><span style="color:rgba(255,255,255,.65)">Rendu</span><b>1080 × 1920</b><div class="bars"><i style="height:40%"></i><i style="height:65%"></i><i style="height:50%"></i><i style="height:85%"></i><i style="height:70%"></i><i style="height:100%"></i></div></div>
+  <div class="phones wrap">
+    <div class="phone"><div class="screen s1"><span class="notch"></span><div class="ui"><span></span><span></span><span></span></div><div class="cap c-orange"><small>to grab</small><b>attention<i>.</i></b></div></div></div>
+    <div class="phone"><div class="screen s2"><span class="notch"></span><div class="ui"><span></span><span></span><span></span></div><div class="cap c-lime"><small>ta vidéo</small><b>cartonne<i>.</i></b></div></div></div>
+    <div class="phone"><div class="screen s3"><span class="notch"></span><div class="ui"><span></span><span></span><span></span></div><div class="cap c-violet"><small>sans effort</small><b>premium<i>.</i></b></div></div></div>
+  </div>
+</header>
+
+<section class="formats wrap">
+  <p>Prêt pour tous les formats verticaux</p>
+  <div class="flist">
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>Reels</span>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3v11a4 4 0 1 1-4-4"/><path d="M14 3c.5 3 2.5 5 5 5"/></svg>TikTok</span>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>Shorts</span>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg>LinkedIn</span>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20L20 4M7 4h13v13"/></svg>Stories</span>
+  </div>
+</section>
+
+<section class="wrap statement reveal">
+  <h2>Ton studio de montage<br>passe en pilote automatique</h2>
+  <div><p>Moins de temps sur le montage, plus de temps pour créer. <span class="appname">Kadro</span> s’occupe du reste avec des effets dignes d’After Effects.</p>
+    <div class="ctas" style="justify-content:flex-start"><a class="btn btn-dark" href="/">Créer mon compte</a><a class="btn btn-line" href="#fonctions">Découvrir</a></div></div>
+</section>
+
+<section class="wrap bento reveal" id="fonctions">
+  <div class="card b1"><h3>Transcription au mot près</h3><p>Ta voix est transcrite automatiquement, chaque mot calé à l’image. Les mots forts sont détectés tout seuls.</p>
+    <span class="pct">Mot-clé détecté</span>
+    <div class="wave"></div></div>
+  <div class="b2">
+    <div class="card"><div class="chips"><span>Néon</span><span>Braise</span><span>Serif</span><span>Karaoké</span></div><h3>50+ styles de sous-titres</h3><p>Animés, colorés, avec l’effet flash façon After Effects. Un clic et c’est appliqué.</p></div>
+    <div class="card"><h3>Motion design automatique</h3><p>Cartes, barre de recherche, listes animées, zooms et transitions au bon moment.</p>
+      <svg class="curve" viewBox="0 0 300 90" preserveAspectRatio="none"><path d="M0 80 C 60 78, 90 60, 130 50 S 210 30, 300 8" fill="none" stroke="#A6E85A" stroke-width="3"/><circle cx="160" cy="44" r="6" fill="#A6E85A"/></svg></div>
+  </div>
+  <div class="card b3"><h3>Étalonnage pro</h3><p>Looks cinéma et LUT .cube, comme en post-production.</p>
+    <div class="looks"><i style="background:linear-gradient(160deg,#E7B98E,#5B3A28)"></i><i style="background:linear-gradient(160deg,#9EC6C2,#1F3B43)"></i><i style="background:linear-gradient(160deg,#C9D58F,#3B4A20)"></i><i style="background:linear-gradient(160deg,#D9B2C9,#3E2440)"></i></div></div>
+  <div class="card b4"><div><h3>Ton style, ta marque</h3><p>Tes couleurs, tes polices et ton logo appliqués partout. Le visage reste toujours dégagé : les sous-titres ne le couvrent jamais.</p></div>
+    <div class="styles"><div style="color:#FF7A2E">buzz.</div><div style="color:#9BE15D">top.</div><div style="color:#A77BFF">wow.</div></div></div>
+  <div class="card b5"><div><h3>Sound design intégré</h3><p>Whooshs, impacts et risers placés sur le rythme du montage.</p></div><div class="glow"><span><svg class="star" style="width:40px;height:40px"><use href="#star"/></svg></span></div></div>
+</section>
+
+<section class="wrap feature reveal">
+  <div class="vis"><div><div class="preview"><div class="cap"><small>tes mots</small><b>brillent.</b></div></div><div style="text-align:center;font-weight:700;color:#2C6B3D;font-size:13px">Effet Studio · flash doré</div></div></div>
+  <div><span class="tag">Sous-titres premium</span><h2>Des sous-titres qui arrêtent le scroll</h2>
+    <p class="lead">Poppins, néon, serif, karaoké… chaque phrase arrive d’une direction différente, le mot fort s’allume dans un flash doré.</p>
+    <ul class="checks"><li>Plus de 50 styles prêts à l’emploi</li><li>Effet After Effects sur chaque couleur</li><li>Le texte évite automatiquement le visage</li></ul>
+    <a class="btn btn-dark" href="/">Essayer maintenant</a></div>
+</section>
+
+<section class="wrap feature rev reveal">
+  <div class="vis"><div class="tl"><div style="display:flex;justify-content:space-between"><b style="color:#fff">Montage automatique</b><span>00:42</span></div>
+    <div class="track"><i style="flex:3;background:#2F5E43"></i><i style="flex:1.2;background:#A6E85A"></i><i style="flex:2;background:#2F5E43"></i><i style="flex:1;background:#7C5CFF"></i><i style="flex:2.4;background:#2F5E43"></i></div>
+    <div class="track"><i style="flex:1;background:#1E3A2B"></i><i style="flex:.6;background:#FFB020"></i><i style="flex:2;background:#1E3A2B"></i><i style="flex:.6;background:#FFB020"></i><i style="flex:1.6;background:#1E3A2B"></i></div>
+    <div class="track"><i style="flex:5;background:linear-gradient(90deg,#24452F,#3E7A52)"></i></div>
+    <div style="display:flex;gap:14px;margin-top:6px"><span>■ Cartes</span><span style="color:#FFB020">■ Sons</span><span style="color:#A6E85A">■ Zooms</span></div></div></div>
+  <div><span class="tag">Montage automatique</span><h2>Une vidéo prête à publier en quelques minutes</h2>
+    <p class="lead">Zooms punch-in, cartes animées, b-rolls, transitions et sons : <span class="appname">Kadro</span> monte tout seul. Tu gardes la main sur chaque détail.</p>
+    <ul class="checks"><li>Rythme sobre, dynamique ou intense</li><li>Tes b-rolls insérés au bon moment</li><li>Export MP4 1080 × 1920 prêt pour les réseaux</li></ul>
+    <a class="btn btn-dark" href="/">Monter ma première vidéo</a></div>
+</section>
+
+<section class="wrap how reveal" id="comment">
+  <span class="tag">Comment ça marche</span>
+  <h2 style="margin-top:14px">Trois étapes, zéro logiciel compliqué</h2>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><h3>Importe ta vidéo</h3><p>Glisse ta vidéo face caméra ou ta voix off. Tu peux aussi partir d’un simple texte.</p></div>
+    <div class="step"><div class="n">2</div><h3>Choisis un style</h3><p>Sous-titres, couleur, motion et son : un style s’applique en un clic, et tout se personnalise.</p></div>
+    <div class="step"><div class="n">3</div><h3>Exporte et publie</h3><p>Ta vidéo verticale est prête pour TikTok, Reels et Shorts.</p></div>
+  </div>
+</section>
+
+<section class="wrap reveal" style="text-align:center;padding-top:30px">
+  <span class="tag">Pour qui ?</span><h2 style="margin-top:14px">Pensé pour ceux qui publient chaque jour</h2>
+  <div class="cases" style="text-align:left">
+    <div class="case"><div class="top" style="background:linear-gradient(160deg,#3B6B4E,#0F2A1D)"><span>Créateurs de contenu</span></div><div class="body"><h3>Publie plus, monte moins</h3><p>Des vidéos qui retiennent l’attention, sans passer tes soirées sur le montage.</p></div></div>
+    <div class="case"><div class="top" style="background:linear-gradient(160deg,#A6E85A,#2E8A45)"><span>Agences &amp; freelances</span></div><div class="body"><h3>Livre plus vite à tes clients</h3><p>Un kit de marque par client, un rendu premium constant, des délais réduits.</p></div></div>
+    <div class="case"><div class="top" style="background:linear-gradient(160deg,#1C4A34,#062417)"><span>Marques &amp; entreprises</span></div><div class="body"><h3>Ta marque partout</h3><p>Tes couleurs, tes polices et ton logo sur chaque vidéo, sans monteur dédié.</p></div></div>
+  </div>
+</section>
+
+<section class="wrap reveal" id="tarifs" style="text-align:center;padding-top:100px">
+  <span class="tag">Tarifs</span><h2 style="margin-top:14px">Un prix simple, sans surprise</h2>
+  <p class="muted" style="margin-top:12px" id="trialNote"></p>
+  <div class="plans" style="text-align:left">
+    <div class="plan"><h3>Gratuit</h3><div class="price" id="pFree">0</div><p class="muted">Pour découvrir</p>
+      <ul><li><span id="freeExports">10</span>&nbsp;exports par mois</li><li>Sous-titres animés</li><li>Montage automatique</li><li>Export 1080 × 1920</li></ul><a class="btn btn-line" href="/">Commencer</a></div>
+    <div class="plan pop"><h3>Pro <span class="tag" style="background:var(--lime);color:var(--ink)">Populaire</span></h3><div class="price" id="pPro">—</div><p class="muted">Pour les créateurs réguliers</p>
+      <ul><li>Exports illimités</li><li>Tous les styles premium + effet Studio</li><li>Étalonnage et LUT</li><li>Kits de marque, polices et logo</li><li>Sound design complet</li></ul><a class="btn btn-lime" href="/">Passer en Pro</a></div>
+    <div class="plan"><h3>Business</h3><div class="price" id="pBiz">—</div><p class="muted">Pour les agences et les équipes</p>
+      <ul><li>Tout le Pro</li><li>Plusieurs kits de marque clients</li><li>Priorité sur les nouveautés</li><li>Accompagnement personnalisé</li></ul><a class="btn btn-dark" href="/">Choisir Business</a></div>
+  </div>
+</section>
+
+<section class="wrap faq reveal" id="faq">
+  <div><h2>Questions fréquentes</h2><p class="muted" style="margin-top:14px">Tout ce qu’il faut savoir sur le montage automatique, les styles et les abonnements.</p>
+    <div class="help"><svg class="star" style="width:28px;height:28px"><use href="#star"/></svg><h3>Une autre question ?</h3><p>Crée ton compte gratuit et teste par toi-même, sans carte bancaire.</p><a class="btn btn-lime" href="/">Essayer gratuitement</a></div></div>
+  <div>
+    <details open><summary>Faut-il savoir monter des vidéos ?</summary><p>Non. Tu importes ta vidéo, <span class="appname">Kadro</span> fait le montage. Tu peux ensuite tout ajuster si tu le souhaites, sans aucune compétence technique.</p></details>
+    <details><summary>Quels types de vidéos puis-je créer ?</summary><p>Des vidéos verticales face caméra, des voix off habillées, ou des vidéos 100 % motion design à partir d’un texte.</p></details>
+    <details><summary>Les sous-titres sont-ils fiables en français ?</summary><p>Oui, la transcription reconnaît le français et de nombreuses autres langues. Tu peux corriger n’importe quel mot en double-cliquant dessus.</p></details>
+    <details><summary>Puis-je utiliser mes propres couleurs et polices ?</summary><p>Oui. Crée un kit de marque avec tes couleurs, tes polices et ton logo : il s’applique à toutes tes vidéos.</p></details>
+    <details><summary>Les sous-titres peuvent-ils cacher mon visage ?</summary><p>Non. <span class="appname">Kadro</span> détecte ton visage et place toujours le texte à côté.</p></details>
+    <details><summary>Puis-je annuler mon abonnement ?</summary><p>Oui, à tout moment. Tu gardes l’accès jusqu’à la fin de la période payée, puis tu repasses en formule gratuite.</p></details>
+  </div>
+</section>
+
+<section class="wrap reveal">
+  <div class="cta">
+    <div><h2>N’attends plus.<br>Des vidéos premium dès aujourd’hui.</h2><p>Crée ton compte en 10 secondes et monte ta première vidéo gratuitement.</p><a class="btn btn-lime" href="/">Commencer gratuitement</a></div>
+    <div class="dash"><div style="display:flex;justify-content:space-between;align-items:center"><div><span style="color:rgba(255,255,255,.65);font-size:13px">Export en cours</span><div style="font-size:30px;font-weight:800">Presque prêt</div></div><div class="ring"><b>74%</b></div></div>
+      <div class="bars" style="height:90px;margin-top:16px"><i style="height:30%"></i><i style="height:42%"></i><i style="height:38%"></i><i style="height:55%"></i><i style="height:62%"></i><i style="height:58%"></i><i style="height:80%"></i><i style="height:100%"></i></div>
+      </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="ftop"><h3>Des vidéos qui captent l’attention, sans le travail de montage.</h3><a href="#" class="logo"><svg class="star" style="width:34px;height:34px"><use href="#star"/></svg><span class="appname">Kadro</span></a></div>
+    <div class="fcols">
+      <div><h4>Pages</h4><a href="#fonctions">Fonctions</a><a href="#comment">Comment ça marche</a><a href="#tarifs">Tarifs</a><a href="#faq">FAQ</a></div>
+      <div><h4>Compte</h4><a href="/">Se connecter</a><a href="/">Créer un compte</a></div>
+      <div><h4>Légal</h4><a href="#">Mentions légales</a><a href="#">Confidentialité</a><a href="#">CGV</a></div>
+    </div>
+    <div class="fbot"><span>© <span id="year"></span> <span class="appname">Kadro</span>. Tous droits réservés.</span><span>Fait avec passion pour les créateurs.</span></div>
+  </div>
+</footer>
+
+<script>
+document.getElementById('year').textContent = new Date().getFullYear();
+// waveform of the transcription card
+document.querySelector('.wave').innerHTML = Array.from({ length: 18 }, (_, i) => `<i class="${i === 9 ? 'hot' : ''}" style="height:${25 + Math.round(Math.abs(Math.sin(i * 1.7)) * 70)}%"></i>`).join('');
+// nav background on scroll
+const nav = document.getElementById('nav'); const onS = () => nav.classList.toggle('solid', scrollY > 40); addEventListener('scroll', onS, { passive: true }); onS();
+// reveal on scroll
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+// prices and name from the admin settings
+fetch('/api/public/plans').then(r => r.json()).then(c => {
+  const m = v => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: c.currency || 'EUR', maximumFractionDigits: v % 1 ? 2 : 0 }).format(v);
+  const per = ' <small>/ mois</small>';
+  document.getElementById('pFree').innerHTML = m(0) + per;
+  document.getElementById('pPro').innerHTML = m(c.price_pro) + per;
+  document.getElementById('pBiz').innerHTML = m(c.price_business) + per;
+  document.getElementById('freeExports').textContent = c.free_exports_month;
+  if (c.trial_days > 0) document.getElementById('trialNote').textContent = `${c.trial_days} jours d’essai gratuit de la formule Pro à l’inscription.`;
+  if (c.app_name && c.app_name !== 'Kadro') document.querySelectorAll('.appname').forEach(e => e.textContent = c.app_name);
+}).catch(() => {});
+</script>
+</body>
+</html>

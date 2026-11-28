@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cadence Admin</title>
+<title>Kadro Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..800&display=swap">
 <style>
   :root {
     --bg: #09090C; --side: #0E0E12; --panel: #131318; --panel2: #1A1A21; --panel3: #22222B; --line: #24242D; --line2: #30303B;
-    --text: #EDEDF2; --muted: #8C8C9A; --accent: #FF6A2B; --accent2: #7C5CFF; --ok: #2BD96B; --warn: #FFB020; --bad: #FF4D6D;
+    --text: #EDEDF2; --muted: #8C8C9A; --accent: #A6E85A; --accent2: #7C5CFF; --ok: #2BD96B; --warn: #FFB020; --bad: #FF4D6D;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -19,16 +19,16 @@
   /* sidebar */
   aside.side { background: var(--side); border-right: 1px solid var(--line); padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; padding: 6px 10px 18px; }
-  .dot { width: 26px; height: 26px; border-radius: 8px; background: conic-gradient(from 200deg, #FF6A2B, #7C5CFF, #FF3D7F, #FF6A2B); flex: none; }
+  .dot { width: 26px; height: 26px; border-radius: 8px; background: conic-gradient(from 200deg, #A6E85A, #7C5CFF, #1F7A4D, #A6E85A); flex: none; }
   .brand small { display: block; color: var(--muted); font-weight: 600; font-size: 11.5px; }
   .nav { text-decoration: none; display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 10px; color: #C9C9D3; cursor: pointer; font-weight: 600; border: 0; background: none; width: 100%; text-align: left; }
   .nav svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   .nav:hover { background: var(--panel2); color: var(--text); }
-  .nav.on { background: linear-gradient(90deg, rgba(255,106,43,.16), rgba(255,106,43,.04)); color: #fff; box-shadow: inset 2px 0 0 var(--accent); }
+  .nav.on { background: linear-gradient(90deg, rgba(166,232,90,.16), rgba(166,232,90,.04)); color: #fff; box-shadow: inset 2px 0 0 var(--accent); }
   .nav .count { margin-left: auto; background: var(--panel3); border-radius: 99px; padding: 1px 8px; font-size: 11.5px; color: var(--muted); }
   .side-foot { margin-top: auto; border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 4px; }
   .me { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
-  .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: linear-gradient(135deg, #FF7A3D, #7C5CFF); flex: none; color: #fff; }
+  .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: linear-gradient(135deg, #A6E85A, #7C5CFF); flex: none; color: #fff; }
   .me b { display: block; font-size: 13px; } .me small { color: var(--muted); font-size: 11.5px; }
   /* main */
   main { min-width: 0; }
@@ -38,19 +38,19 @@
   .content { padding: 26px 30px 60px; max-width: 1320px; }
   .btn { background: var(--panel2); border: 1px solid var(--line2); border-radius: 10px; padding: 8px 13px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; text-decoration: none; color: var(--text); }
   .btn:hover { background: var(--panel3); }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #0B2A1D; }
   .btn.primary:hover { filter: brightness(1.08); }
   .btn.danger { color: #FF8A9C; } .btn.danger:hover { background: #3a1019; border-color: #7a1d2c; }
   .btn.sm { padding: 5px 10px; font-size: 12.5px; border-radius: 8px; }
   input, select, textarea { background: var(--panel2); border: 1px solid var(--line2); border-radius: 10px; padding: 9px 11px; }
-  input:focus, select:focus, textarea:focus { outline: 2px solid rgba(255,106,43,.45); outline-offset: 0; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid rgba(166,232,90,.45); outline-offset: 0; }
   /* cards */
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
   .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; position: relative; overflow: hidden; }
   .kpi span { color: var(--muted); font-size: 12.5px; font-weight: 600; }
   .kpi b { display: block; font-size: 28px; letter-spacing: -.02em; margin-top: 2px; }
   .kpi small { color: var(--muted); }
-  .kpi.hl { border-color: rgba(255,106,43,.45); background: radial-gradient(400px 140px at 100% 0%, rgba(255,106,43,.18), transparent), var(--panel); }
+  .kpi.hl { border-color: rgba(166,232,90,.45); background: radial-gradient(400px 140px at 100% 0%, rgba(166,232,90,.18), transparent), var(--panel); }
   .kpi .spark { position: absolute; right: 12px; bottom: 12px; opacity: .9; }
   .grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
   .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
@@ -78,7 +78,7 @@
   tr:last-child td { border-bottom: 0; }
   .who { display: flex; align-items: center; gap: 10px; } .who b { display: block; } .who small { color: var(--muted); }
   .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
-  .p-free { background: var(--panel3); color: #C9C9D3; } .p-pro { background: rgba(255,106,43,.16); color: #FFA47A; } .p-business { background: rgba(124,92,255,.18); color: #B9A2FF; }
+  .p-free { background: var(--panel3); color: #C9C9D3; } .p-pro { background: rgba(166,232,90,.16); color: #C6F59A; } .p-business { background: rgba(124,92,255,.18); color: #B9A2FF; }
   .s-on { background: rgba(43,217,107,.13); color: var(--ok); } .s-off { background: rgba(255,77,109,.14); color: var(--bad); } .s-exp { background: rgba(255,176,32,.14); color: var(--warn); }
   .r-admin { background: rgba(124,92,255,.18); color: #B9A2FF; }
   .muted { color: var(--muted); }
@@ -108,7 +108,7 @@
   .switch input { opacity: 0; width: 0; height: 0; }
   .switch span { position: absolute; inset: 0; background: var(--panel3); border-radius: 99px; transition: .2s; cursor: pointer; }
   .switch span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: .2s; }
-  .switch input:checked + span { background: var(--accent); } .switch input:checked + span::after { transform: translateX(20px); }
+  .switch input:checked + span { background: #2F9E5B; } .switch input:checked + span::after { transform: translateX(20px); }
   .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 0; }
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #22222A; border: 1px solid var(--line2); padding: 11px 16px; border-radius: 12px; font-weight: 600; z-index: 40; box-shadow: 0 16px 40px rgba(0,0,0,.4); }
   .denied { display: grid; place-items: center; min-height: 100vh; text-align: center; color: var(--muted); padding: 20px; }
@@ -139,7 +139,7 @@ const initials = n => (n || '?').trim().split(/\s+/).map(x => x[0]).slice(0, 2).
 const money = (v, cur) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: cur || 'EUR', maximumFractionDigits: v % 1 ? 2 : 0 }).format(v || 0);
 const PLAN = { free: 'Gratuit', pro: 'Pro', business: 'Business' };
 const EV = {
-  signup: ['🎉', 'rgba(43,217,107,.15)', 'Inscription'], login: ['🔑', 'rgba(255,255,255,.07)', 'Connexion'], export: ['🎬', 'rgba(255,106,43,.15)', 'Vidéo exportée'],
+  signup: ['🎉', 'rgba(43,217,107,.15)', 'Inscription'], login: ['🔑', 'rgba(255,255,255,.07)', 'Connexion'], export: ['🎬', 'rgba(166,232,90,.15)', 'Vidéo exportée'],
   project: ['📁', 'rgba(124,92,255,.15)', 'Nouveau projet'], admin_change: ['⚙️', 'rgba(255,176,32,.14)', 'Compte modifié par l’admin'],
   admin_reset: ['🔒', 'rgba(255,176,32,.14)', 'Mot de passe réinitialisé'], admin_delete: ['🗑️', 'rgba(255,77,109,.14)', 'Compte supprimé'], settings: ['🛠️', 'rgba(255,255,255,.07)', 'Paramètres modifiés'],
 };
@@ -234,7 +234,7 @@ function overview() {
       <div class="kpi"><span>Comptes</span><b>${s.users}</b><small>+${s.new30} sur 30 jours</small>${spark(se.signups, '#2BD96B')}</div>
       <div class="kpi"><span>Actifs (7 jours)</span><b>${s.active7}</b><small>${Math.round(100 * s.active7 / Math.max(1, s.users))} % des comptes</small>${spark(se.active, '#7C5CFF')}</div>
       <div class="kpi"><span>Taux de conversion</span><b>${s.conversion} %</b><small>gratuit → payant</small></div>
-      <div class="kpi"><span>Vidéos exportées</span><b>${s.exports}</b><small>${sum(se.exports)} sur 30 jours</small>${spark(se.exports, '#FF6A2B')}</div>
+      <div class="kpi"><span>Vidéos exportées</span><b>${s.exports}</b><small>${sum(se.exports)} sur 30 jours</small>${spark(se.exports, '#A6E85A')}</div>
       <div class="kpi"><span>Projets</span><b>${s.projects}</b><small>${(s.projects / Math.max(1, s.users)).toFixed(1)} par compte</small></div>
     </div>
     <div class="grid2">
@@ -243,14 +243,14 @@ function overview() {
       <div class="card"><h3>Répartition des formules</h3><p class="sub">Comptes actifs par formule</p>${plansBlock()}</div>
     </div>
     <div class="grid2">
-      <div class="card"><h3>Vidéos exportées</h3><p class="sub">Par jour, 30 derniers jours</p>${barChart(se.exports, '#FF6A2B', L)}</div>
-      <div class="card"><h3>Activité récente</h3><p class="sub"><a href="#activity" style="color:#FFA47A">Tout voir →</a></p><div class="feed">${feed(D.recent.slice(0, 7))}</div></div>
+      <div class="card"><h3>Vidéos exportées</h3><p class="sub">Par jour, 30 derniers jours</p>${barChart(se.exports, '#A6E85A', L)}</div>
+      <div class="card"><h3>Activité récente</h3><p class="sub"><a href="#activity" style="color:#C6F59A">Tout voir →</a></p><div class="feed">${feed(D.recent.slice(0, 7))}</div></div>
     </div>
     ${s.expiring.length ? `<div class="card"><h3>⚠️ Abonnements qui expirent sous 7 jours</h3><p class="sub">Pense à relancer ces clients</p>${s.expiring.map(u => `<div class="list-row"><span><b>${esc(u.name)}</b> <span class="muted">${esc(u.email)}</span></span><span><span class="pill p-${u.plan}">${PLAN[u.plan]}</span> · ${fmtDate(u.plan_until)}</span></div>`).join('')}</div>` : ''}`;
 }
 function plansBlock() {
   const act = D.users.filter(u => !u.disabled), c = p => act.filter(u => (u.expired ? 'free' : u.plan) === p).length, tot = Math.max(1, act.length);
-  const rows = [['free', '#5A5A66'], ['pro', '#FF6A2B'], ['business', '#7C5CFF']];
+  const rows = [['free', '#5A5A66'], ['pro', '#A6E85A'], ['business', '#7C5CFF']];
   return `<div class="plans-bar">${rows.map(([p, col]) => `<i style="width:${100 * c(p) / tot}%;background:${col}"></i>`).join('')}</div>
     ${rows.map(([p, col]) => `<div class="row-kv"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${col};margin-right:8px"></i>${PLAN[p]}</span><b>${c(p)}</b></div>`).join('')}
     <div class="row-kv"><span class="muted">Suspendus</span><b>${D.users.filter(u => u.disabled).length}</b></div>`;
