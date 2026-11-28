@@ -195,7 +195,7 @@ async function boot() {
   try { D = await api('/api/admin/overview'); } catch { return deny('Accès réservé', 'Seul l’administrateur peut voir ce tableau de bord.'); }
   view = (location.hash.slice(1) || 'overview'); render();
 }
-function deny(t, m) { $('#root').innerHTML = `<div class="denied"><div><div class="dot" style="margin:0 auto 16px;width:44px;height:44px;border-radius:13px"></div><h2 style="color:#fff">${t}</h2><p>${m}</p><p><a class="btn" href="/">Aller au studio</a></p></div></div>`; }
+function deny(t, m) { $('#root').innerHTML = `<div class="denied"><div><div class="dot" style="margin:0 auto 16px;width:44px;height:44px;border-radius:13px"></div><h2 style="color:#fff">${t}</h2><p>${m}</p><p><a class="btn" href="/studio">Aller au studio</a></p></div></div>`; }
 async function refresh() { D = await api('/api/admin/overview'); if (view === 'activity') evs = null; render(); }
 addEventListener('hashchange', () => { view = location.hash.slice(1) || 'overview'; document.body.classList.remove('menu'); render(); });
 
@@ -208,7 +208,7 @@ function render() {
       ${[['overview', 'home', 'Vue d’ensemble'], ['users', 'users', 'Utilisateurs', s.users], ['subs', 'card', 'Abonnements', s.paying], ['activity', 'pulse', 'Activité'], ['settings', 'gear', 'Paramètres']]
         .map(([id, ic, l, c]) => `<button class="nav ${view === id ? 'on' : ''}" data-go="${id}">${ico(ic)}${l}${c !== undefined ? `<span class="count">${c}</span>` : ''}</button>`).join('')}
       <div class="side-foot">
-        <a class="nav" href="/">${ico('back')}Retour au studio</a>
+        <a class="nav" href="/studio">${ico('back')}Retour au studio</a>
         <div class="me"><span class="av">${esc(initials(me.name))}</span><div><b>${esc(me.name)}</b><small>${esc(me.email)}</small></div></div>
       </div>
     </aside>

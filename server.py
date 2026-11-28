@@ -35,6 +35,9 @@ SFX = os.path.join(ROOT, "sfx")
 DATA = os.path.join(ROOT, "data")
 LUTS = os.path.join(ROOT, "luts")
 PORT = int(os.environ.get("CADENCE_PORT", "8790"))
+HOST = os.environ.get("CADENCE_HOST", "127.0.0.1")
+# online mode: the landing page is the home page, the studio lives at /studio, cookies are HTTPS-only
+PUBLIC = os.environ.get("CADENCE_PUBLIC") == "1"
 SFX_CATEGORIES = ["whoosh", "swish", "pop", "click", "boom", "riser", "ding", "tick", "shutter", "glitch"]
 
 for d in (LIB, EXP, SFX, DATA, LUTS, os.path.join(DATA, "projects")):
@@ -302,9 +305,10 @@ class Handler(BaseHTTPRequestHandler):
     def user(self):
         return db.user_for(self.token())
 
-    @staticmethod
-    def cookie(token, days=db.SESSION_DAYS):
-        return {"Set-Cookie": f"cadence_session={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={days * 86400 if token else 0}"}
+    def cookie(self, token, days=db.SESSION_DAYS):
+        # "Secure" only when the visitor came through HTTPS (behind nginx), so plain-IP access still works
+        secure = "; Secure" if (self.headers.get("X-Forwarded-Proto") or "").lower() == "https" else ""
+        return {"Set-Cookie": f"cadence_session={token}; Path=/; HttpOnly; SameSite=Lax{secure}; Max-Age={days * 86400 if token else 0}"}
 
     def need_admin(self):
         u = self.user()
@@ -324,8 +328,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             u = urlparse(self.path)
             p, q = unquote(u.path), parse_qs(u.query)
-            if p in ("/", "/index.html"):
+            if p in ("/studio", "/studio/") or (p in ("/", "/index.html") and not PUBLIC):
                 return self.send_file(os.path.join(APP, "index.html"))
+            if p == "/" and PUBLIC:
+                return self.send_file(os.path.join(APP, "site.html"))
             if p in ("/site", "/site/", "/accueil"):
                 return self.send_file(os.path.join(APP, "site.html"))
             if p == "/api/public/plans":
@@ -550,9 +556,9 @@ class Server(ThreadingHTTPServer):
 
 
 def main():
-    srv = Server(("127.0.0.1", PORT), Handler)
+    srv = Server((HOST, PORT), Handler)
     srv.daemon_threads = True
-    url = f"http://127.0.0.1:{PORT}"
+    url = f"http://127.0.0.1:{PORT}/studio"
     print(f"Cadence est lancé : {url}")
     print("Ferme cette fenêtre pour arrêter le studio.")
     # Warm up the speech model in the background so the first video starts transcribing at once.
