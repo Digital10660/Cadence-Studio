@@ -385,6 +385,17 @@ function getLayout(group, st, b, o) {
 /* ---------------------------------------------------------------- drawing */
 /* "Studio" look (After Effects stack): tight drop shadow + blurred echo copy ("double stroke")
    + soft colour glow + vertical gradient fill + gloss + a light flash sweeping across on reveal */
+/* brighter, more saturated version of a colour (keeps its hue: orange -> hot orange, violet -> bright violet) */
+function hotOf(hex, dl = .16) {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, gg = (n >> 8 & 255) / 255, bb = (n & 255) / 255;
+  const mx = Math.max(r, gg, bb), mn = Math.min(r, gg, bb), l = (mx + mn) / 2, d = mx - mn;
+  let h = 0; if (d) h = mx === r ? ((gg - bb) / d + (gg < bb ? 6 : 0)) : mx === gg ? (bb - r) / d + 2 : (r - gg) / d + 4; h /= 6;
+  const L = Math.min(.64, l + dl), S = 1, q = L < .5 ? L * (1 + S) : L + S - L * S, p2 = 2 * L - q;
+  const f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p2 + (q - p2) * 6 * t : t < .5 ? q : t < 2 / 3 ? p2 + (q - p2) * (2 / 3 - t) * 6 : p2; };
+  const h2 = x => Math.round(x * 255).toString(16).padStart(2, '0');
+  return '#' + h2(f(h + 1 / 3)) + h2(f(h)) + h2(f(h - 1 / 3));
+}
+const tintA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
 const SC = document.createElement('canvas'); SC.width = 1600; SC.height = 700; const sg = SC.getContext('2d');
 function studioText(g, s, x, y, f, color, alpha, blur, bloom) {
   if (alpha <= .003 || !s) return;
@@ -397,20 +408,20 @@ function studioText(g, s, x, y, f, color, alpha, blur, bloom) {
   const echo = 1.03 + .08 * bloom, cx = ox + tw / 2;
   // 1) echo copy, slightly bigger and blurred, behind
   sg.save(); sg.globalAlpha = .5 + .3 * bloom; sg.filter = `blur(${(fs * (.045 + .06 * bloom)).toFixed(1)}px)`; sg.translate(cx, oy - fs * .035); sg.scale(echo, echo); sg.translate(-cx, -oy);
-  sg.fillStyle = white ? '#FFFFFF' : mixHex(color, '#FFFFFF', .25); sg.fillText(s, ox, oy); sg.restore();
+  sg.fillStyle = white ? '#FFFFFF' : hotOf(color, .1); sg.fillText(s, ox, oy); sg.restore();
   // 2) tight, reduced drop shadow + 3) colour glow
   sg.save(); sg.shadowColor = 'rgba(0,0,0,.85)'; sg.shadowBlur = fs * .06; sg.shadowOffsetY = fs * .06; sg.fillStyle = '#000'; sg.fillText(s, ox, oy); sg.restore();
   sg.save(); sg.shadowColor = glowCol; sg.shadowBlur = fs * (.32 + .4 * bloom); sg.fillStyle = color; sg.fillText(s, ox, oy); sg.fillText(s, ox, oy); sg.restore();
   // 4) gradient fill: light top, full colour middle, deeper bottom
   const gr = sg.createLinearGradient(0, oy - fs * .45, 0, oy + fs * .42);
-  gr.addColorStop(0, mixHex(color, '#FFFFFF', white ? 0 : .6)); gr.addColorStop(.45, mixHex(color, '#FFFFFF', white ? 0 : .12)); gr.addColorStop(1, mixHex(color, '#000000', white ? .22 : .28));
+  gr.addColorStop(0, white ? '#FFFFFF' : hotOf(color, .2)); gr.addColorStop(.45, white ? '#FFFFFF' : hotOf(color, .06)); gr.addColorStop(1, mixHex(color, '#000000', white ? .22 : .28));
   sg.fillStyle = gr; sg.fillText(s, ox, oy);
   // 5) gloss on the upper half + 6) flash sweeping across the letters during the reveal (kept inside the glyphs)
   sg.save(); sg.globalCompositeOperation = 'source-atop';
-  const gl = sg.createLinearGradient(0, oy - fs * .5, 0, oy); gl.addColorStop(0, 'rgba(255,255,255,.38)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); sg.fillStyle = gl; sg.fillRect(0, 0, cw, oy);
+  const hot = white ? '#FFFFFF' : hotOf(color, .24), gl = sg.createLinearGradient(0, oy - fs * .5, 0, oy); gl.addColorStop(0, tintA(hot, white ? .3 : .45)); gl.addColorStop(1, tintA(hot, 0)); sg.fillStyle = gl; sg.fillRect(0, 0, cw, oy);
   if (bloom > .02) {
     const px = ox - fs + (tw + fs * 2) * (1 - bloom), band = sg.createLinearGradient(px - fs * .6, 0, px + fs * .6, 0);
-    band.addColorStop(0, 'rgba(255,255,255,0)'); band.addColorStop(.5, `rgba(255,255,255,${(.95 * Math.sin(Math.PI * bloom)).toFixed(3)})`); band.addColorStop(1, 'rgba(255,255,255,0)');
+    band.addColorStop(0, tintA(hot, 0)); band.addColorStop(.5, tintA(hot, (.9 * Math.sin(Math.PI * bloom)).toFixed(3))); band.addColorStop(1, tintA(hot, 0));
     sg.setTransform(1, 0, -.35, 1, oy * .35, 0); sg.fillStyle = band; sg.fillRect(0, 0, cw + fs, ch);
   }
   sg.restore();
