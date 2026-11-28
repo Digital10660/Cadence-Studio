@@ -23,6 +23,8 @@ Au premier lancement, Cadence te demande de **créer ton compte** (nom, e-mail, 
 - Plusieurs personnes peuvent avoir chacune leur compte sur le même PC : chacun ne voit que ses projets, ses styles et ses kits de marque.
 - Le premier compte créé récupère automatiquement les projets déjà existants.
 - Pour changer de compte : clic sur ton nom en haut à droite > **Se déconnecter**.
+- Tes projets s'affichent sur l'accueil avec un aperçu : survole une carte pour la **renommer (✎)** ou la **supprimer (🗑)**.
+- Les vidéos importées et exportées ne sont accessibles qu'une fois connecté.
 - Sauvegarde : copie le dossier `data/` (il n'est jamais envoyé sur GitHub).
 
 La synchronisation en ligne (Supabase) est prévue pour la version SaaS : le schéma est prêt dans `supabase_schema.sql`.

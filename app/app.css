@@ -255,3 +255,20 @@ select:focus, .inp:focus, textarea:focus { outline: none; border-color: var(--ac
 .menu button { width: 100%; text-align: left; background: none; border: 0; padding: 9px 10px; border-radius: 8px; cursor: pointer; font-weight: 600; }
 .menu button:hover { background: var(--panel3); }
 @media (max-width: 900px) { #userName { display: none; } }
+
+/* ---------- home: account + project cards */
+.home-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.home-top .home-title { flex: 1; }
+.rgrid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)) !important; }
+.rcard { position: relative; padding: 0 !important; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; }
+.rthumb { aspect-ratio: 9 / 12; background: #000 center/cover; position: relative; overflow: hidden; }
+.rthumb video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; display: block; }
+.rthumb .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 12px; background: linear-gradient(135deg, rgba(255,106,43,.18), rgba(124,92,255,.18)); }
+.rmeta { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; }
+.rmeta b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.racts { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; opacity: 0; transition: opacity .15s; }
+.rcard:hover .racts, .rcard:focus-within .racts { opacity: 1; }
+.racts button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line2); background: rgba(11,11,14,.78); color: #fff; cursor: pointer; font-size: 14px; }
+.racts button:hover { background: var(--panel3); }
+.racts .del:hover { background: #7a1d2c; }
+@media (hover: none) { .racts { opacity: 1; } }

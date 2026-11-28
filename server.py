@@ -322,6 +322,8 @@ class Handler(BaseHTTPRequestHandler):
             if p.startswith("/app/"):
                 f = os.path.normpath(os.path.join(APP, p[5:]))
                 return self.send_file(f) if f.startswith(APP) else self.send_error(403)
+            if (p.startswith(("/media/", "/audio/", "/exports/")) or p == "/api/job") and not self.user():
+                return self.send_error(401)
             if p.startswith("/media/"):
                 return self.send_file(lib_path(p[7:]), cache=True)
             if p.startswith("/audio/"):
@@ -404,6 +406,15 @@ class Handler(BaseHTTPRequestHandler):
                 self.read_body()
                 db.logout(self.token())
                 return self.send_json({"ok": True}, headers=self.cookie("", 0))
+            if p in ("/api/upload", "/api/transcribe", "/api/export", "/api/lut", "/api/open") and not self.user():
+                self.connection.settimeout(30)
+                left = int(self.headers.get("Content-Length") or 0)
+                while left > 0:  # drain the body so the connection stays clean
+                    chunk = self.rfile.read(min(1 << 20, left))
+                    if not chunk:
+                        break
+                    left -= len(chunk)
+                return self.send_json({"error": "Connecte-toi pour continuer.", "auth": False}, 401)
             if p == "/api/upload":
                 name = safe_name(q.get("name", ["fichier"])[0])
                 file = f"{uuid.uuid4().hex[:8]}_{name}"

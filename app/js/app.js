@@ -487,10 +487,29 @@ async function showHome() {
   pause(); $('#home').hidden = false;
   try {
     const list = await (await fetch('/api/projects')).json();
-    $('#recent').innerHTML = list.length ? `<h4>Projets récents</h4><div class="rgrid">${list.slice(0, 12).map(p => `<div class="rcard" data-pid="${esc(p.id)}"><b>${esc(p.name)}</b><small>${new Date(p.updated * 1000).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}</small></div>`).join('')}</div>` : '';
+    $('#recent').innerHTML = list.length ? `<h4>Mes projets (${list.length})</h4><div class="rgrid">${list.map(p => `<div class="rcard" data-pid="${esc(p.id)}" tabindex="0">
+      <div class="rthumb">${p.thumb ? `<video src="${esc(p.thumb)}#t=1" muted preload="metadata" playsinline></video>` : '<div class="ph">Motion design</div>'}</div>
+      <div class="rmeta"><b>${esc(p.name)}</b><small class="muted">${new Date(p.updated * 1000).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })}</small></div>
+      <div class="racts"><button class="ren" title="Renommer">✎</button><button class="del" title="Supprimer">🗑</button></div></div>`).join('')}</div>` : '<p class="muted">Tes projets apparaîtront ici.</p>';
   } catch { }
 }
-$('#recent').addEventListener('click', e => { const c = e.target.closest('[data-pid]'); if (c) loadProject(c.dataset.pid); });
+$('#recent').addEventListener('click', async e => {
+  const c = e.target.closest('[data-pid]'); if (!c) return;
+  const id = c.dataset.pid, name = c.querySelector('b').textContent;
+  if (e.target.closest('.del')) {
+    if (!confirm(`Supprimer le projet « ${name} » ? Cette action est définitive.`)) return;
+    await fetch('/api/project?delete=1&id=' + encodeURIComponent(id), { method: 'POST', body: '{}' });
+    toast('Projet supprimé'); return showHome();
+  }
+  if (e.target.closest('.ren')) {
+    const nn = prompt('Nouveau nom du projet :', name); if (!nn || nn.trim() === name) return;
+    const data = await (await fetch('/api/project?id=' + encodeURIComponent(id))).json(); if (!data) return;
+    data.name = nn.trim(); await fetch('/api/project?id=' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify(data) });
+    return showHome();
+  }
+  loadProject(id);
+});
+$('#recent').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.rcard')) loadProject(e.target.dataset.pid); });
 $('#fileMain').addEventListener('change', e => startFromFile(e.target.files[0]));
 const dz = $('#dropMain');
 ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
@@ -550,6 +569,7 @@ function setUser(u) {
   me = u; const n = (u.name || u.email || '?');
   $('#userAvatar').textContent = n.trim()[0].toUpperCase(); $('#userName').textContent = n;
   $('#menuName').textContent = n; $('#menuEmail').textContent = u.email;
+  $('#userAvatarHome').textContent = $('#userAvatar').textContent; $('#userNameHome').textContent = n;
 }
 function ensureAuth() {
   return fetch('/api/auth/me').then(r => r.json()).then(({ user, hasUsers }) => {
@@ -581,7 +601,7 @@ function ensureAuth() {
     });
   });
 }
-$('#btnUser').addEventListener('click', e => { e.stopPropagation(); $('#userMenu').hidden = !$('#userMenu').hidden; });
+['#btnUser', '#btnUserHome'].forEach(sel => $(sel).addEventListener('click', e => { e.stopPropagation(); const m = $('#userMenu'), r = e.currentTarget.getBoundingClientRect(); m.style.top = (r.bottom + 8) + 'px'; m.style.right = Math.max(12, innerWidth - r.right) + 'px'; m.hidden = !m.hidden; }));
 document.addEventListener('click', e => { if (!e.target.closest('#userMenu')) $('#userMenu').hidden = true; });
 $('#btnLogout').addEventListener('click', async () => { await fetch('/api/auth/logout', { method: 'POST' }); location.reload(); });
 
