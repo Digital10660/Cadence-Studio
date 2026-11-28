@@ -157,17 +157,17 @@ Object.assign(PRESETS, {
 });
 Object.assign(PRESETS, {
   ember: { label: 'Braise', hint: 'Mot-clé orange lumineux + point, mots qui apparaissent dans le flou',
-    small: R_('Poppins', 700, false, 'lower', 100, { fx: 'studio' }), key: R_('Poppins', 800, false, 'lower', 152, { color: '#FF6A1A', fx: 'studio' }),
-    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5 }, ghost: true, blurIn: true, dot: true, noGrow: true, tight: .9, altItalic: true, density: [20, 4] },
+    small: R_('Poppins', 700, false, 'lower', 112, { fx: 'studio' }), key: R_('Poppins', 800, false, 'lower', 156, { color: '#FF6A1A', fx: 'studio' }),
+    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5 }, ghost: true, blurIn: true, dot: true, noGrow: true, tight: .8, altItalic: true, density: [20, 4] },
   emberscript: { label: 'Braise script', hint: 'Petite ligne blanche + mot-clé italique orange qui brille',
     small: R_('Poppins', 700, false, 'lower', 78), key: R_('Instrument Serif', 400, true, 'as', 150, { color: '#FF7A2E', fx: 'studio' }),
     line: { size: 70, w: 800, keyScale: 1.3 }, comps: { stack: 5 }, ghost: false, blurIn: true, density: [20, 4] },
   emberframe: { label: 'Braise cadre', hint: 'Phrase dans un cadre fin qui se dessine, mot-clé orange',
-    small: R_('Poppins', 700, false, 'lower', 96, { fx: 'studio' }), key: R_('Poppins', 800, false, 'lower', 142, { color: '#FF6A1A', fx: 'studio' }),
-    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5 }, ghost: false, blurIn: true, frame: true, noGrow: true, tight: .9, altItalic: true, density: [18, 4] },
+    small: R_('Poppins', 700, false, 'lower', 104, { fx: 'studio' }), key: R_('Poppins', 800, false, 'lower', 146, { color: '#FF6A1A', fx: 'studio' }),
+    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5 }, ghost: false, blurIn: true, frame: true, noGrow: true, tight: .8, altItalic: true, density: [18, 4] },
   emberwhite: { label: 'Braise blanc', hint: 'Mot-clé blanc géant, point orange',
-    small: R_('Poppins', 700, false, 'lower', 100, { fx: 'studio' }), key: R_('Poppins', 800, false, 'lower', 156, { color: 'white', fx: 'studio' }),
-    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5 }, ghost: true, blurIn: true, dot: true, noGrow: true, tight: .9, dotColor: '#FF6A1A', density: [20, 4] },
+    small: R_('Poppins', 700, false, 'lower', 112, { fx: 'studio' }), key: R_('Poppins', 800, false, 'lower', 160, { color: 'white', fx: 'studio' }),
+    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5 }, ghost: true, blurIn: true, dot: true, noGrow: true, tight: .8, dotColor: '#FF6A1A', density: [20, 4] },
   lavande: { label: 'Lavande', hint: 'Texte fin élégant, mot-clé violet, barre de progression',
     small: R_('Montserrat', 500, false, 'as', 62), key: R_('Montserrat', 700, false, 'as', 96, { color: '#9B6BFF', fx: 'gradient' }),
     line: { size: 56, w: 500, keyScale: 1.2 }, comps: { stack: 5 }, ghost: false, blurIn: true, slider: true, density: [22, 4] },
@@ -358,7 +358,7 @@ function layoutBig(group, st, b, o) {
   } else {
     y = placeLines(pl, W / 2, y, 'center', gap, tight);
     if (variant === 'bigPair') y -= ks * .12;
-    if (st.tight) y -= ss * .12;
+    if (st.tight) y -= ss * .26;
     key.x = kx; key.y = y + ks * .49; y += ks * (variant === 'bigPair' || st.tight ? .86 : .98);
     placeLines(ql, W / 2, y, 'center', gap, tight);
   }
@@ -420,27 +420,30 @@ function studioText(g, s, x, y, f, color, alpha, blur, bloom, hold = 0) {
   if (!white && bloom > .05) { sg.save(); sg.globalAlpha = .55 * bloom; sg.shadowColor = glowCol; sg.shadowBlur = fs * .14 * bloom; sg.fillStyle = color; sg.fillText(s, ox, oy); sg.restore(); }
   // 4) gradient fill: light top, full colour middle, deeper bottom
   const gr = sg.createLinearGradient(0, oy - fs * .45, 0, oy + fs * .42);
-  gr.addColorStop(0, white ? '#FFFFFF' : hotOf(color, .1)); gr.addColorStop(.45, color); gr.addColorStop(1, mixHex(color, '#000000', white ? .12 : .16));
+  gr.addColorStop(0, white ? '#FFFFFF' : hotOf(color, .06)); gr.addColorStop(.45, white ? '#FFFFFF' : mixHex(color, '#000000', .12)); gr.addColorStop(1, mixHex(color, '#000000', white ? .12 : .32));
   sg.fillStyle = gr; sg.fillText(s, ox, oy);
   // 5) gloss on the upper half + 6) flash sweeping across the letters during the reveal (kept inside the glyphs)
   sg.save(); sg.globalCompositeOperation = 'source-atop';
   const hot = white ? '#FFFFFF' : hotOf(color, .18), gl = sg.createLinearGradient(0, oy - fs * .5, 0, oy); gl.addColorStop(0, tintA(hot, white ? .2 : .25)); gl.addColorStop(1, tintA(hot, 0)); sg.fillStyle = gl; sg.fillRect(0, 0, cw, oy);
   if (bloom > .02 || hold > 0) {
     // arrival flash: the whole word lights up white-gold, then settles into its colour
-    const fl = Math.max(Math.pow(bloom, 1.6), hold);
+    const fl = Math.max(Math.pow(bloom, 1.6), hold * .3);
     const fg = sg.createLinearGradient(0, oy - fs * .5, 0, oy + fs * .5);
     fg.addColorStop(0, `rgba(255,246,222,${(.95 * fl).toFixed(3)})`); fg.addColorStop(.55, `rgba(255,212,128,${(.85 * fl).toFixed(3)})`); fg.addColorStop(1, `rgba(238,168,70,${(.7 * fl).toFixed(3)})`);
     sg.fillStyle = fg; sg.fillRect(0, 0, cw, ch);
     // plus a gold light streak crossing the letters
-    if (bloom > .02) {
-    const px = ox - fs + (tw + fs * 2) * (1 - bloom), band = sg.createLinearGradient(px - fs * .6, 0, px + fs * .6, 0);
-    band.addColorStop(0, 'rgba(255,236,190,0)'); band.addColorStop(.5, `rgba(255,244,214,${(.9 * Math.sin(Math.PI * bloom)).toFixed(3)})`); band.addColorStop(1, 'rgba(255,236,190,0)');
-    sg.setTransform(1, 0, -.35, 1, oy * .35, 0); sg.fillStyle = band; sg.fillRect(0, 0, cw + fs, ch);
+    {
+    const sd = hash(s) % 1000 / 1000, from = [-.15, 1.15, .5, .2, .85][hash(s) % 5], rest = .25 + .5 * sd;
+    const pos = lerp(from, rest, eOut(1 - bloom)), px = ox + tw * pos, sk = (hash(s) % 2 ? -.35 : .35);
+    const a1 = Math.max(.9 * bloom, hold * 1.7), wid = fs * (.45 + .35 * (1 - bloom));
+    const band = sg.createLinearGradient(px - wid, 0, px + wid, 0);
+    band.addColorStop(0, 'rgba(255,236,190,0)'); band.addColorStop(.5, `rgba(255,242,208,${Math.min(.85, a1).toFixed(3)})`); band.addColorStop(1, 'rgba(255,236,190,0)');
+    sg.setTransform(1, 0, sk, 1, -sk * oy, 0); sg.fillStyle = band; sg.fillRect(-fs, 0, cw + fs * 2, ch);
     }
   }
   sg.restore();
   if (bloom > .02 || hold > 0) { // warm gold halo while the flash is on
-    sg.save(); sg.globalCompositeOperation = 'destination-over'; sg.globalAlpha = .7 * Math.max(Math.pow(bloom, 1.6), hold * .6); sg.shadowColor = 'rgba(255,214,140,.9)'; sg.shadowBlur = fs * .3; sg.fillStyle = 'rgba(255,220,150,.6)'; sg.fillText(s, ox, oy); sg.restore();
+    sg.save(); sg.globalCompositeOperation = 'destination-over'; sg.globalAlpha = .7 * Math.max(Math.pow(bloom, 1.6), hold * .35); sg.shadowColor = 'rgba(255,214,140,.9)'; sg.shadowBlur = fs * .3; sg.fillStyle = 'rgba(255,220,150,.6)'; sg.fillText(s, ox, oy); sg.restore();
   }
   g.save(); g.globalAlpha *= alpha; if (blur > .4) g.filter = `blur(${blur.toFixed(1)}px)`;
   g.drawImage(SC, 0, 0, cw, ch, x - ox, y - oy, cw, ch); g.restore();
@@ -492,6 +495,15 @@ function giantColor(st, b, it) {
  * Draw a caption group.
  * opts: {layer:'front'|'back'|'all', scale, capY, faceY, cx, cy, maxW, noExit, alpha}
  */
+/* each phrase enters from its own direction (left, right, below, above, zoom, diagonal) so the edit never feels repetitive */
+const ENTRIES = [[-1, 0, 1], [1, 0, 1], [0, 1, 1], [0, -1, 1], [0, 0, 1.35], [-.7, .6, 1], [.7, .6, 1]];
+const entryOf = group => ENTRIES[hash(String(group.id ?? group.s) + '|' + (group.text || '')) % ENTRIES.length];
+function entered(g, ent, p, size, fn) {
+  const q = 1 - eOut(clamp(p)); if (q <= .001) return fn();
+  g.save(); g.translate(ent[0] * q * size * .9, ent[1] * q * size * .7);
+  if (ent[2] !== 1) { const sc = 1 + (ent[2] - 1) * q; g.translate(W / 2, H * .6); g.scale(sc, sc); g.translate(-W / 2, -H * .6); }
+  fn(); g.restore();
+}
 export function drawCaption(g, group, t, st, b, opts = {}) {
   if (typeof st === 'string') st = resolveStyle(st);
   const L = getLayout(group, st, b, opts);
@@ -525,12 +537,15 @@ export function drawCaption(g, group, t, st, b, opts = {}) {
         if (kp > 0) { g.save(); g.globalAlpha *= A0; g.translate(it.x - pad, it.y); g.rotate(-.04); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 24; g.shadowOffsetY = 8; rr(g, 0, -bh / 2, (it.w + pad * 2) * kp, bh, it.f.size * .14); g.fillStyle = colorOf(st.key.box || 'primary', b); g.fill(); g.restore(); }
         col = onColor(colorOf(st.key.box || 'primary', b)); fx = 'none';
       }
+      const ent = entryOf(group);
+      entered(g, ent, P(t, t0, t0 + .38), it.f.size, () => {
       if (it.count) { drawCount(g, it, t, t0, col, fx, b, A0); }
       else if (st.blurIn) {
         const q = P(t, t0, t0 + .32), e = eOut(q), up = t < t0;
         withT(g, it.x + it.w / 2, it.y, 1.12 - .12 * e, 0, () => fxText(g, it.s, it.x, it.y, it.f, col, fx, b, A0 * (up ? .3 : Math.max(.3, clamp(q * 2.5))), up ? 16 : (1 - e) * 22, up ? 0 : 1 - P(t, t0 + .12, t0 + .7), up ? {} : { hold: .42 }));
       }
       else letters(g, it, t, t0, col, fx, b, A0, { extra: { hold: .42 } });
+      });
       if (st.dot && t >= t0 + .12) { const dp = eBack(P(t, t0 + .12, t0 + .4), 2.4), df = { ...it.f, it: false }; withT(g, it.x + it.w + it.f.size * .1, it.y, Math.max(.01, dp), 0, () => fxText(g, '.', it.x + it.w + it.f.size * .04, it.y, df, colorOf(st.dotColor || st.key.color, b), 'glow', b, A0 * clamp(dp), 0)); }
       if (fx === 'underline' || (st.key.fx === 'underline')) underline(g, it, P(t, ws + .25, ws + .7), keyCol(b));
       if (neg && it.role === 'key' && st.key.fx !== 'box') strike(g, it, P(t, ws + .3, ws + .6));
@@ -540,8 +555,9 @@ export function drawCaption(g, group, t, st, b, opts = {}) {
     const ghost = st.ghost ? .3 : 0, p = P(t, ws - .08, ws + .26);
     if (p <= 0 && !ghost) continue;
     const alpha = A0 * Math.max(ghost, clamp(p * 2)), e = eExpo(p);
-    if (st.blurIn) { fxText(g, it.s, it.x, it.y, it.f, colorOf(st.small.color || 'white', b), st.small.fx || 'none', b, alpha, (1 - eOut(p)) * 18); continue; }
-    fxText(g, it.s, it.x, it.y + (1 - e) * it.f.size * .4 * (ghost ? 0 : 1), it.f, colorOf(st.small.color || 'white', b), st.small.fx || 'none', b, alpha, ghost ? 0 : (1 - eOut(p)) * 10);
+    const ent2 = entryOf(group);
+    if (st.blurIn) { entered(g, ent2, p, it.f.size, () => fxText(g, it.s, it.x, it.y, it.f, colorOf(st.small.color || 'white', b), st.small.fx || 'none', b, alpha, (1 - eOut(p)) * 18)); continue; }
+    entered(g, ghost ? [0, 0, 1] : ent2, p, it.f.size * .6, () => fxText(g, it.s, it.x, it.y, it.f, colorOf(st.small.color || 'white', b), st.small.fx || 'none', b, alpha, ghost ? 0 : (1 - eOut(p)) * 10));
   }
   if ((st.frame || st.slider) && layer !== 'back') decorate(g, L.items, group, t, st, b, A0);
   g.restore();
@@ -615,7 +631,7 @@ function drawLine(g, L, group, t, st, b, A, exitP) {
     let color = it.role === 'key' ? colorOf(st.key.color, b) : colorOf(st.small.color || 'white', b);
     if (Ls.lineBox) color = it.role === 'key' && lum(lineFill) > .45 && lum(b.primary) < .45 ? b.primary : onColor(lineFill);
     if (Ls.active && active) color = keyCol(b);
-    const cxw = it.x + it.w / 2, y = it.y + dy + lift;
+    const ent = entryOf(group), q = 1 - eOut(p), lx = it.x + ent[0] * q * it.f.size * .5; const cxw = it.x + it.w / 2 + ent[0] * q * it.f.size * .5, y = it.y + (ent[0] || ent[1] ? ent[1] * q * it.f.size * .45 : dy) + lift;
     withT(g, cxw, y, sc, 0, () => {
       let fx = it.role === 'key' ? st.key.fx : (st.small.fx || 'none');
       if (fx === 'box' && it.role === 'key') {
@@ -623,9 +639,9 @@ function drawLine(g, L, group, t, st, b, A, exitP) {
         if (kp > 0) { g.save(); g.globalAlpha *= alpha; g.translate(cxw, y); g.rotate(-.045); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 22; g.shadowOffsetY = 6; rr(g, -(it.w / 2 + pad), -bh / 2, (it.w + pad * 2) * kp, bh, 12); g.fillStyle = colorOf(st.key.box || 'primary', b); g.fill(); g.restore(); color = onColor(colorOf(st.key.box || 'primary', b)); }
         fx = 'none';
       }
-      if (Ls.stroke) text(g, it.s, it.x, y, it.f, { color, alpha, blur, align: 'left', stroke: ['#000', Ls.stroke], shadow: SH });
-      else if (Ls.lineBox) text(g, it.s, it.x, y, it.f, { color, alpha, blur, align: 'left' });
-      else fxText(g, it.s, it.x, y, it.f, color, fx, b, alpha, blur);
+      if (Ls.stroke) text(g, it.s, lx, y, it.f, { color, alpha, blur, align: 'left', stroke: ['#000', Ls.stroke], shadow: SH });
+      else if (Ls.lineBox) text(g, it.s, lx, y, it.f, { color, alpha, blur, align: 'left' });
+      else fxText(g, it.s, lx, y, it.f, color, fx, b, alpha, blur);
     });
   }
 }
