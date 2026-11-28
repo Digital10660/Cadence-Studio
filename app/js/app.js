@@ -231,6 +231,17 @@ const fontSel = k => `<select data-brand="${k}">${fontGroups(S.brand[k])}</selec
 /* exact typeface for a caption role; empty = the brand font of the chosen type */
 const familySel = (role, r) => { const brandFam = ({ font: S.brand.font, display: S.brand.display, serif: S.brand.serif, caps: S.brand.caps })[r.fam] || S.brand.font; return `<select data-typo="${role}.family"><option value="" ${!r.family ? 'selected' : ''}>Police de la marque (${esc(brandFam)})</option>${fontGroups(r.family)}</select>`; };
 
+/* Simple mode (default): the essential path only. Advanced mode: every control. Remembered per browser. */
+const CURATED = ['ember', 'emberviolet', 'emberblue', 'embergreen', 'emberwhite', 'lavande', 'neon', 'editorial', 'karaoke', 'hormozi'];
+const SIMPLE_TABS = ['templates', 'captions', 'brand', 'media'];
+let uiMode = 'simple';
+try { uiMode = localStorage.getItem('kadro_mode') || 'simple'; } catch { }
+const SIMPLE = () => uiMode === 'simple';
+function applyMode() {
+  document.body.classList.toggle('simple', SIMPLE());
+  document.querySelectorAll('#modeSw button').forEach(b => b.classList.toggle('on', b.dataset.mode === uiMode));
+  if (SIMPLE() && !SIMPLE_TABS.includes(tab)) selectTab('templates');
+}
 function renderPanel() {
   const p = $('#panel');
   if (tab === 'templates') {
@@ -271,8 +282,9 @@ function renderPanel() {
     p.innerHTML = `<h3>Sous-titres</h3><p class="sub">Chaque phrase est placée comme le ferait un motion designer : empilée, en escalier, en coin, derrière toi… synchronisée au mot près.</p>
     ${sw('captions', 'Afficher les sous-titres')}${sw('avoidFace', 'Ne jamais couvrir le visage')}
     <div class="gal-tip">▶ Survole un style pour le voir bouger · Clique : il s'applique à toute ta vidéo.</div>
-    ${PRESET_CATS.map(cat => `<h4>${cat}</h4><div class="sgrid3">${Object.entries(PRESETS).filter(([, pr]) => pr.cat === cat).map(([id, pr]) => `<button class="scard v ${S.settings.capStyle === id ? 'on' : ''}" data-cap="${id}" title="${esc(pr.hint)}"><canvas width="216" height="384" data-prev="${id}"></canvas><div><b>${pr.label}</b></div></button>`).join('')}</div>`).join('')}
-    <h4>Personnaliser</h4>
+    ${(SIMPLE() ? [['Sélection', CURATED.filter(id => PRESETS[id])]] : PRESET_CATS.map(cat => [cat, Object.keys(PRESETS).filter(id => PRESETS[id].cat === cat)])).map(([cat, ids]) => `<h4>${cat}</h4><div class="sgrid3">${ids.map(id => { const pr = PRESETS[id]; return `<button class="scard v ${S.settings.capStyle === id ? 'on' : ''}" data-cap="${id}" title="${esc(pr.hint)}"><canvas width="216" height="384" data-prev="${id}"></canvas><div><b>${pr.label}</b></div></button>`; }).join('')}</div>`).join('')}
+    ${SIMPLE() ? `<h4>Taille</h4>${range('capScale', 'Taille des sous-titres', .7, 1.4, .05, v => `×${(+v).toFixed(2)}`)}<p class="muted small" style="margin-top:14px">Plus de styles et tous les réglages fins (polices, couleurs, effets, position) : passe en mode <b>Avancé</b> en haut.</p>` : ''}
+    <div class="adv"><h4>Personnaliser</h4>
     <div class="sub2">Petits mots</div>
     <div class="fontrow">Police ${familySel('small', st.small)}</div>
     <div class="fontrow">Type <select data-typo="small.font">${famOpts(st.small)}</select></div>
@@ -296,7 +308,7 @@ function renderPanel() {
     <p class="muted small">${segState}</p>
     ${Object.keys(ty).length ? '<button class="btn small ghost" id="resetTypo">↺ Revenir au style d’origine</button>' : ''}
     <h4>Position et taille</h4>${range('capY', 'Hauteur des sous-titres', .45, .85, .01, pct)}${range('capScale', 'Taille', .7, 1.4, .05, v => `×${(+v).toFixed(2)}`)}${range('frame.face', 'Hauteur de ton visage', .15, .55, .01, pct)}
-    ${S.settings.layout === 'motion' ? sw('motionCaptions', 'Sous-titres aussi sur les scènes motion') : ''}`;
+    ${S.settings.layout === 'motion' ? sw('motionCaptions', 'Sous-titres aussi sur les scènes motion') : ''}</div>`;
     drawStyleCards();
   } else if (tab === 'motion') p.innerHTML = `<h3>Motion & effets</h3><p class="sub">Ce que le montage automatique a le droit de faire.</p>
     ${sw('cards', 'Cartes motion plein écran')}${sw('zooms', 'Zooms punch-in (jump cuts)')}${sw('icons', 'Icônes animées sur les mots-clés')}${sw('impacts', 'Impacts : N&B + secousse + flash')}${sw('broll', 'Insérer mes b-rolls')}${sw('leaks', 'Flashs de lumière entre les phrases')}${sw('wipes', 'Transitions en balayage couleur')}${sw('marquee', 'Mot géant qui défile en bas')}${sw('ytCard', 'Vidéo qui rétrécit en carte (façon YouTube)')}${sw('searchBar', 'Barre de recherche animée')}
@@ -308,16 +320,16 @@ function renderPanel() {
   else if (tab === 'brand') p.innerHTML = `<h3>Marque</h3><p class="sub">Couleurs et typos appliquées partout : sous-titres, cartes, icônes, carte de fin.</p>
     <div class="row"><select id="brandKit" style="flex:1">${brands.map(b => `<option value="${esc(b.id)}" ${b.id === S.brand.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select><button class="btn small" id="saveKit">Enregistrer</button></div>
     <h4>Couleurs</h4><div class="colors">${[['primary', 'Principale'], ['accent', 'Accent'], ['ink', 'Texte'], ['light', 'Fond clair']].map(([k, l]) => `<label class="color"><input type="color" data-brand="${k}" value="${S.brand[k]}">${l}</label>`).join('')}</div>
-    <h4>Typographies</h4>
+    <div class="adv"><h4>Typographies</h4>
     <div class="fontrow">Titres ${fontSel('display')}</div><div class="fontrow">Texte ${fontSel('font')}</div><div class="fontrow">Serif ${fontSel('serif')}</div><div class="fontrow">Condensée ${fontSel('caps')}</div>
     <label class="drop-mini" style="margin-top:10px">+ Importer ma police (.ttf, .otf, .woff2)<input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" hidden></label>
-    <h4>Logo</h4>${S.brand.logo ? `<div class="item"><img src="${esc(S.brand.logo)}" style="object-fit:contain;background:#fff"><span>Logo</span><button id="rmLogo" title="Retirer">×</button></div>` : ''}
+    </div><h4>Logo</h4>${S.brand.logo ? `<div class="item"><img src="${esc(S.brand.logo)}" style="object-fit:contain;background:#fff"><span>Logo</span><button id="rmLogo" title="Retirer">×</button></div>` : ''}
     <label class="drop-mini" style="margin-top:8px">+ Importer le logo (PNG transparent)<input type="file" id="logoFile" accept="image/*" hidden></label>`;
   else if (tab === 'media') p.innerHTML = `<h3>Médias</h3><p class="sub">Ta vidéo principale, tes b-rolls (ou ton enregistrement d'écran) et ta musique.</p>
     <h4>Vidéo principale</h4>${S.main ? `<div class="item"><span>${esc(S.main.name)}<br><small class="muted">${S.main.width ? S.main.width + '×' + S.main.height + ' · ' : ''}${fmt(S.main.duration)}</small></span></div>` : '<p class="muted small">Aucune</p>'}
     <div class="row"><label>Transcription</label><select id="model">${[['', 'Précise (medium)'], ['small', 'Rapide (small)']].map(([v, l]) => `<option value="${v}" ${(S.model || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div class="row"><label>Langue</label><select id="lang">${[['fr', 'Français'], ['en', 'Anglais'], ['auto', 'Détection auto']].map(([v, l]) => `<option value="${v}" ${S.lang === v ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn small" id="reTr" ${S.main?.hasAudio ? '' : 'disabled'}>Re-transcrire</button></div>
-    ${S.main?.hasVideo ? `<h4>Cadrage du visage</h4>${range('frame.x', 'Horizontal', 0, 1, .01, pct)}${range('frame.y', 'Vertical', 0, 1, .01, pct)}${range('frame.z', 'Zoom', 1, 1.8, .01, v => `×${(+v).toFixed(2)}`)}` : ''}
+    ${S.main?.hasVideo && !SIMPLE() ? `<h4>Cadrage du visage</h4>${range('frame.x', 'Horizontal', 0, 1, .01, pct)}${range('frame.y', 'Vertical', 0, 1, .01, pct)}${range('frame.z', 'Zoom', 1, 1.8, .01, v => `×${(+v).toFixed(2)}`)}` : ''}
     <h4>B-roll / écran</h4><label class="drop-mini">+ Ajouter des vidéos (plusieurs possibles)<input type="file" id="clipFiles" accept="video/*" multiple hidden></label>
     <div class="list">${S.clips.map((c, i) => `<div class="item"><video src="${esc(c.url)}#t=0.5" muted preload="metadata"></video><span>${i + 1}. ${esc(c.name)}<br><small class="muted">${fmt(c.duration)}</small></span><button data-rmclip="${i}" title="Retirer">×</button></div>`).join('')}</div>
     <h4>Musique</h4>${S.music ? `<div class="item"><span>♪ ${esc(S.music.name)}</span><button id="rmMusic" title="Retirer">×</button></div>` : ''}
@@ -355,7 +367,7 @@ function silhouette(g) {
 }
 function drawCard(c, t) {
   const id = c.dataset.prev, st = resolveStyle(id, id === S.settings.capStyle ? S.settings.typo : {});
-  const [words, k, comp0] = SAMPLES[id] || (['Tendance', 'Motion pro'].includes(PRESETS[id]?.cat) ? [['Ta', 'vidéo', 'buzz', 'enfin'], 2, 'stack'] : [['Ton', 'contenu', 'mérite', 'mieux'], 1, 'line']);
+  const [words, k, comp0] = SAMPLES[id] || (st.noGrow ? [['ça', 'buzz', 'fort'], 1, 'stack'] : null) || (['Tendance', 'Motion pro'].includes(PRESETS[id]?.cat) ? [['Ta', 'vidéo', 'buzz', 'enfin'], 2, 'stack'] : [['Ton', 'contenu', 'mérite', 'mieux'], 1, 'line']);
   const comp = st.comps[comp0] ? comp0 : Object.keys(st.comps)[0];
   const bg = pv.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#3A3A44'); bg.addColorStop(1, '#141418'); pv.fillStyle = bg; pv.fillRect(0, 0, W, H);
   const grp = sampleGroup(comp, words, k), o = { scale: 1, capY: .66, faceY: .3, noExit: true };
@@ -556,6 +568,13 @@ const dz = $('#dropMain');
 dz.addEventListener('drop', e => startFromFile(e.dataTransfer.files[0]));
 $('#btnFromText').addEventListener('click', startFromText);
 $('#btnHome').addEventListener('click', showHome);
+$('#modeSw').addEventListener('click', e => {
+  const b = e.target.closest('[data-mode]'); if (!b || b.dataset.mode === uiMode) return;
+  uiMode = b.dataset.mode; try { localStorage.setItem('kadro_mode', uiMode); } catch { }
+  applyMode(); renderPanel();
+  toast(SIMPLE() ? 'Mode simple : l’essentiel pour monter vite' : 'Mode avancé : tous les réglages sont disponibles');
+});
+applyMode();
 $('#projName').addEventListener('input', e => { S.name = e.target.value; scheduleSave(); });
 
 /* ---------------------------------------------------------------- transport */

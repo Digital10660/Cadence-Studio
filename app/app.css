@@ -282,3 +282,11 @@ select:focus, .inp:focus, textarea:focus { outline: none; border-color: var(--ac
 /* horizontal / square output in the viewer */
 #cv.land { top: 50%; transform: translate(-50%, -50%); width: calc(100% - 32px); height: auto; max-height: calc(100% - 26px); }
 #cv.sq { width: auto; height: calc(100% - 26px); max-width: calc(100% - 32px); }
+
+/* ---------- simple / advanced mode */
+.mode-sw { padding: 3px; }
+.mode-sw button { padding: 6px 12px; font-size: 12.5px; }
+body.simple .adv { display: none !important; }
+body.simple #rail button[data-tab="layout"], body.simple #rail button[data-tab="color"],
+body.simple #rail button[data-tab="motion"], body.simple #rail button[data-tab="sound"] { display: none; }
+@media (max-width: 900px) { .mode-sw button { padding: 5px 8px; } }
