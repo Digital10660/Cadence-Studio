@@ -342,7 +342,7 @@ function drawCard(c, t) {
   if (comp === 'behind') { drawCaption(pv, grp, t, st, S.brand, { ...o, layer: 'back' }); silhouette(pv); drawCaption(pv, grp, t, st, S.brand, { ...o, layer: 'front' }); }
   else { silhouette(pv); drawCaption(pv, grp, t, st, S.brand, o); }
   // frame the caption (not the whole 9:16 picture) so the style reads big, like a plugin gallery
-  const z = comp === 'behind' || comp === 'corner' ? 1 : .8, sw = W * z, sh = H * z, sx = (W - sw) / 2, sy = Math.min(H - sh, Math.max(0, H * .64 - sh / 2));
+  const z = comp === 'behind' || comp === 'corner' ? 1 : st.noGrow ? .55 : .8, sw = W * z, sh = H * z, sx = (W - sw) / 2, sy = Math.min(H - sh, Math.max(0, H * .64 - sh / 2));
   c.getContext('2d').drawImage(PREV, sx, sy, sw, sh, 0, 0, c.width, c.height);
 }
 function drawStyleCards() { document.querySelectorAll('canvas[data-prev]').forEach(c => drawCard(c, c.dataset.prev === 'karaoke' ? .26 : 3)); }

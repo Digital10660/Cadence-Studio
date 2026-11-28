@@ -176,6 +176,10 @@ Object.assign(PRESETS, {
     line: { size: 54, w: 500, keyScale: 1.1 }, comps: { line: 1 }, ghost: true, density: [26, 5] },
 });
 for (const k of ['ember', 'emberscript', 'emberframe', 'emberwhite', 'lavande', 'lavandeline']) PRESETS[k].cat = 'Motion pro';
+/* the Braise look in other colours (same typography, same Studio effect) */
+for (const [id, label, col] of [['emberviolet', 'Braise violet', '#9B5CFF'], ['emberblue', 'Braise bleu', '#2F7BFF'], ['embercyan', 'Braise cyan', '#14C8F0'], ['embergreen', 'Braise vert', '#2BD96B'], ['emberyellow', 'Braise jaune', '#FFC21A'], ['emberpink', 'Braise rose', '#FF3D9A'], ['emberred', 'Braise rouge', '#FF2E3B'], ['emberbrand', 'Braise marque', 'accent']]) {
+  PRESETS[id] = { ...PRESETS.ember, label, hint: 'Style Braise, mot-clé ' + label.split(' ')[1], key: { ...PRESETS.ember.key, color: col }, cat: 'Motion pro' };
+}
 for (const k of ['akira', 'redscript', 'neonpink', 'blueimpact', 'greenglow', 'serifscript', 'orangescript', 'duoblue', 'magenta', 'redwhite', 'yellowred', 'goldserif', 'cyber', 'cartoon']) PRESETS[k].cat = 'Tendance';
 export const PRESET_FONTS = [...new Set(Object.values(PRESETS).flatMap(p => [p.small.family, p.key.family]).filter(Boolean))];
 const CAT = { neon: 'Créateurs', lime: 'Créateurs', violet: 'Créateurs', createur: 'Créateurs', podcast: 'Créateurs', hormozi: 'Créateurs', impact: 'Créateurs',
@@ -432,6 +436,8 @@ function studioText(g, s, x, y, f, color, alpha, blur, bloom) {
 }
 function fxText(g, s, x, y, f, color, fx, b, alpha, blur, bloom = 0, extra = {}) {
   const colored = typeof color === 'string' && color[0] === '#' && lum(color) < .9 && lum(color) > .06;
+  const isWhite = typeof color === 'string' && (color === 'white' || color.toUpperCase() === '#FFFFFF');
+  if (isWhite && !extra.flat && (fx || 'none') === 'none') return studioText(g, s, x, y, f, '#FFFFFF', alpha, blur, clamp(bloom));
   if (fx === 'studio' || (colored && !extra.flat && ['none', 'glow', 'neon', 'gradient'].includes(fx || 'none'))) return studioText(g, s, x, y, f, color === 'white' ? '#FFFFFF' : color, alpha, blur, clamp(bloom));
   const o = { color, alpha, blur, align: 'left', ...extra };
   if (fx === 'glow' || fx === 'neon') o.glow = { color: rgba(color === '#FFFFFF' ? keyCol(b) : color, .7), blur: f.size * (.16 + bloom * .34) };
