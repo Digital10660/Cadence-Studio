@@ -3,7 +3,7 @@
 import { W, H } from './core.js';
 
 const VER = '0.10.14';
-let seg = null, state = 'idle';
+let seg = null, faceDet = null, state = 'idle';
 export const segReady = () => state === 'ready';
 
 export async function initSeg() {
@@ -14,6 +14,9 @@ export async function initSeg() {
     const files = await vision.FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`);
     const opts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite', delegate: d }, runningMode: 'IMAGE', outputCategoryMask: false, outputConfidenceMasks: true });
     try { seg = await vision.ImageSegmenter.createFromOptions(files, opts('GPU')); } catch { seg = await vision.ImageSegmenter.createFromOptions(files, opts('CPU')); }
+    // face detector: used to keep captions off the speaker's face
+    const fopts = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite', delegate: d }, runningMode: 'IMAGE', minDetectionConfidence: .45 });
+    try { faceDet = await vision.FaceDetector.createFromOptions(files, fopts('GPU')); } catch { try { faceDet = await vision.FaceDetector.createFromOptions(files, fopts('CPU')); } catch (e) { console.warn('détection de visage indisponible', e); } }
     state = 'ready';
     return true;
   } catch (e) { console.warn('segmentation indisponible', e); state = 'failed'; return false; }
@@ -56,3 +59,18 @@ export function cutPerson(frame, key) {
   return person;
 }
 export function resetSegHistory() { prev = null; lastKey = null; }
+
+/* face box of the main speaker in a W×H frame, normalised {x0, y0, x1, y1} (null if none / detector unavailable).
+   The box is widened to cover hair and chin, so captions keep clear of the whole head. */
+const fcan = document.createElement('canvas'); fcan.width = 360; fcan.height = 640; const fctx = fcan.getContext('2d');
+export function detectFace(frame) {
+  if (!faceDet) return null;
+  try {
+    fctx.drawImage(frame, 0, 0, 360, 640);
+    const r = faceDet.detect(fcan);
+    const best = (r.detections || []).map(d => d.boundingBox).filter(Boolean).sort((a, b) => b.width * b.height - a.width * a.height)[0];
+    if (!best) return null;
+    const x0 = best.originX / 360, y0 = best.originY / 640, x1 = (best.originX + best.width) / 360, y1 = (best.originY + best.height) / 640, h = y1 - y0;
+    return { x0: Math.max(0, x0 - .04), y0: Math.max(0, y0 - h * .45), x1: Math.min(1, x1 + .04), y1: Math.min(1, y1 + h * .18) };
+  } catch (e) { return null; }
+}

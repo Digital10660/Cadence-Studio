@@ -3,11 +3,11 @@
 import { W, H, FPS, clamp, lerp, P, eOut, eIn, eInOut, eExpo, eBack, eQuint, rr, withT, text, grain, vignette, rgba, onColor, lum, sparkle } from './core.js';
 import { drawCaption, resolveStyle, hasBack } from './captions.js';
 import { drawScene, drawBg, drawEnd, badge } from './scenes.js';
-import { cutPerson, segReady, headTop } from './seg.js';
+import { cutPerson, segReady, headTop, detectFace } from './seg.js';
 import { gradeCtx, lookParams, isNeutral, lutCached } from './grade.js';
-const HEAD = new Map();
+const HEAD = new Map(), FACE = new Map();
 let WIPE_COL = '#7C3AED';
-export const resetHeads = () => HEAD.clear();
+export const resetHeads = () => { HEAD.clear(); FACE.clear(); };
 
 /* blurred, darkened footage — background for full-screen cards (like the references) */
 function blurredFootage(gg, main, t, R, fx, fy, fz) {
@@ -257,8 +257,10 @@ export function drawFrame(g, t, R) {
   if (!hideCaps && S.captions !== false) {
     const grp = currentGroup(plan.groups, t), out = leavingGroup(plan.groups, grp, t);
     const fy = x => HEAD.get(x.id + '|' + x.s) ?? capOpts.faceY;
-    if (out) drawCaption(g, out, t, st, b, { ...capOpts, faceY: fy(out), layer: 'front' });
-    if (grp) drawCaption(g, grp, t, st, b, { ...capOpts, faceY: fy(grp), layer: 'front' });
+    // forbidden zone: the speaker's face, measured once per phrase on the footage (before any text is drawn)
+    const faceOf = x => { if (!x || layout === 'motion' || S.avoidFace === false) return null; const k = x.id + '|' + x.s; if (!FACE.has(k) && segReady()) FACE.set(k, detectFace(g.canvas)); return FACE.get(k) || null; };
+    if (out) drawCaption(g, out, t, st, b, { ...capOpts, faceY: fy(out), layer: 'front', face: faceOf(out) });
+    if (grp) drawCaption(g, grp, t, st, b, { ...capOpts, faceY: fy(grp), layer: 'front', face: faceOf(grp) });
   }
 
   if (end) { og.clearRect(0, 0, W, H); drawEnd(og, end, t, b, R.logo, S); compositeLayer(g, OFF, { ...end, trans: 'circle', e: 1e9 }, t, .34); }

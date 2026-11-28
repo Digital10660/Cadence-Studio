@@ -512,6 +512,9 @@ export function drawCaption(g, group, t, st, b, opts = {}) {
   if (exitP >= 1) return;
   const A0 = (opts.alpha ?? 1) * (1 - exitP);
 
+  const avoidDy = faceShift(L, opts.face);
+  if (avoidDy) { g.save(); g.translate(0, avoidDy); }
+  try {
   if (L.comp === 'line') { if (layer !== 'back') drawLine(g, L, group, t, st, b, A0, exitP); return; }
 
   /* gentle drift of the whole block (keeps it alive) */
@@ -561,6 +564,19 @@ export function drawCaption(g, group, t, st, b, opts = {}) {
   }
   if ((st.frame || st.slider) && layer !== 'back') decorate(g, L.items, group, t, st, b, A0);
   g.restore();
+  } finally { if (avoidDy) g.restore(); }
+}
+/* "forbidden zone": if the caption block would cover the face, move it just below the face (or above if no room) */
+function faceShift(L, face) {
+  if (!face || L.comp === 'behind' || L.comp === 'corner' || L.comp === 'shoulder' || !L.items?.length) return 0;
+  const ys0 = Math.min(...L.items.map(i => i.y - i.f.size * .6)), ys1 = Math.max(...L.items.map(i => i.y + i.f.size * .6));
+  const xs0 = Math.min(...L.items.map(i => i.x)), xs1 = Math.max(...L.items.map(i => i.x + i.w));
+  const f0 = face.y0 * H, f1 = face.y1 * H, fx0 = face.x0 * W, fx1 = face.x1 * W, pad = 26;
+  if (ys1 < f0 - pad || ys0 > f1 + pad || xs1 < fx0 || xs0 > fx1) return 0;
+  const down = f1 + pad - ys0;
+  if (ys1 + down < H * .9) return down;
+  const up = f0 - pad - ys1;
+  return ys0 + up > H * .08 ? up : 0;
 }
 /* thin outlined frame around the phrase, and/or a progress slider under it */
 function decorate(g, items, group, t, st, b, A) {

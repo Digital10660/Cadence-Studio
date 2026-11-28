@@ -18,7 +18,7 @@ const debounce = (fn, ms) => { let h; return (...a) => { clearTimeout(h); h = se
 
 const DEFAULT_SETTINGS = {
   layout: 'full', capStyle: 'neon', typo: {}, behind: true, look: 'clean', lookAmt: 1, adj: {}, lut: '/luts/kodak_2383_film.cube', lutAmt: .8, template: '', motion: 1, captions: true, capY: .68, capScale: 1,
-  cards: true, zooms: true, icons: true, impacts: true, broll: true, leaks: false, wipes: true, marquee: false, ytCard: false, searchBar: true, cardBg: 'blur', grade: false, grain: true, rec: false, watermark: false,
+  cards: true, zooms: true, icons: true, impacts: true, broll: true, leaks: false, wipes: true, marquee: false, ytCard: false, searchBar: true, avoidFace: true, cardBg: 'blur', grade: false, grain: true, rec: false, watermark: false,
   endCard: false, cta: 'Abonne-toi pour la suite', handle: '', motionCaptions: false,
   frame: { x: .5, y: .4, z: 1, face: .33 }, sfx: true, sfxVol: .7, voiceVol: 1, musicVol: .18, duck: .3, seed: 0,
 };
@@ -250,7 +250,7 @@ function renderPanel() {
     const CASES = [['as', 'Aa'], ['upper', 'AA'], ['lower', 'aa']];
     const segState = segReady() ? '✓ Détection de la personne prête : les mots géants passent derrière toi.' : 'Détection de la personne en chargement… (nécessaire pour « Derrière moi »)';
     p.innerHTML = `<h3>Sous-titres</h3><p class="sub">Chaque phrase est placée comme le ferait un motion designer : empilée, en escalier, en coin, derrière toi… synchronisée au mot près.</p>
-    ${sw('captions', 'Afficher les sous-titres')}
+    ${sw('captions', 'Afficher les sous-titres')}${sw('avoidFace', 'Ne jamais couvrir le visage')}
     <div class="gal-tip">▶ Survole un style pour le voir bouger · Clique : il s'applique à toute ta vidéo.</div>
     ${PRESET_CATS.map(cat => `<h4>${cat}</h4><div class="sgrid3">${Object.entries(PRESETS).filter(([, pr]) => pr.cat === cat).map(([id, pr]) => `<button class="scard v ${S.settings.capStyle === id ? 'on' : ''}" data-cap="${id}" title="${esc(pr.hint)}"><canvas width="216" height="384" data-prev="${id}"></canvas><div><b>${pr.label}</b></div></button>`).join('')}</div>`).join('')}
     <h4>Personnaliser</h4>
