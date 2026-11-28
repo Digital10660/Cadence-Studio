@@ -47,8 +47,16 @@
   .nav.solid .login { color: var(--ink); }
   .nav .btn { padding: 10px 18px; font-size: 14px; }
   /* hero */
-  .hero { position: relative; background: radial-gradient(1200px 600px at 50% -10%, #1C6A43 0%, transparent 60%), linear-gradient(180deg, var(--deep) 0%, var(--forest) 34%, #2E8A45 70%, var(--lime) 100%); color: #fff; padding: 150px 0 0; overflow: hidden; }
-  .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 180px; background: linear-gradient(180deg, transparent, #fff); }
+  .hero { position: relative; background: radial-gradient(1200px 600px at 50% -10%, #1C6A43 0%, transparent 60%), linear-gradient(180deg, var(--deep) 0%, var(--forest) 34%, #2E8A45 70%, var(--lime) 100%); color: #fff; padding: 150px 0 0; overflow: hidden; clip-path: inset(0 0 1px 0); }
+  .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(180deg, rgba(255,255,255,0), #fff 62%, #fff); z-index: 4; pointer-events: none; }
+  /* progressive gaussian blur over the bottom of the phones (stacked layers, each blurrier and masked lower) */
+  .hero-blur { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; z-index: 3; pointer-events: none; }
+  .hero-blur i { position: absolute; inset: 0; }
+  .hero-blur i:nth-child(1) { backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); mask: linear-gradient(180deg, transparent 0%, #000 25%, #000 100%); -webkit-mask: linear-gradient(180deg, transparent 0%, #000 25%, #000 100%); }
+  .hero-blur i:nth-child(2) { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); mask: linear-gradient(180deg, transparent 20%, #000 45%); -webkit-mask: linear-gradient(180deg, transparent 20%, #000 45%); }
+  .hero-blur i:nth-child(3) { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); mask: linear-gradient(180deg, transparent 40%, #000 65%); -webkit-mask: linear-gradient(180deg, transparent 40%, #000 65%); }
+  .hero-blur i:nth-child(4) { backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px); mask: linear-gradient(180deg, transparent 60%, #000 85%); -webkit-mask: linear-gradient(180deg, transparent 60%, #000 85%); }
+  .hero-blur i:nth-child(5) { background: linear-gradient(180deg, rgba(166,232,90,0) 30%, rgba(200,240,160,.55) 70%, rgba(255,255,255,.9) 100%); }
   .hero .center { text-align: center; position: relative; z-index: 2; }
   .badge { display: inline-flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 99px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); font-size: 13px; color: rgba(255,255,255,.88); }
   .badge b { background: var(--lime); color: var(--ink); border-radius: 99px; padding: 4px 11px; font-size: 12px; }
@@ -56,19 +64,21 @@
   .hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--lime), #E6FFB8); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .hero .lead { max-width: 620px; margin: 0 auto 30px; color: rgba(255,255,255,.8); font-size: 18px; }
   .ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  .phones { position: relative; z-index: 2; display: flex; justify-content: center; align-items: flex-end; gap: 28px; margin-top: 64px; height: 470px; }
+  .phones { position: relative; z-index: 2; display: flex; justify-content: center; align-items: flex-start; gap: 28px; margin-top: 64px; height: 430px; will-change: transform; }
+  .phones .phone { will-change: transform; }
   .phone { width: 230px; height: 470px; border-radius: 40px; background: #0A0F0C; padding: 9px; box-shadow: 0 40px 80px rgba(0,0,0,.35), inset 0 0 0 2px #2A332D; position: relative; flex: none; }
-  .phone:nth-child(1), .phone:nth-child(3) { height: 420px; transform: translateY(20px); }
-  .phone:nth-child(2) { width: 250px; height: 500px; }
+  .phone:nth-child(1), .phone:nth-child(3) { height: 470px; margin-top: 50px; }
+  .phone:nth-child(2) { width: 250px; height: 520px; }
   .screen { width: 100%; height: 100%; border-radius: 32px; overflow: hidden; position: relative; }
   .notch { position: absolute; top: 9px; left: 50%; transform: translateX(-50%); width: 80px; height: 22px; border-radius: 99px; background: #0A0F0C; z-index: 3; }
   .s1 { background: radial-gradient(circle at 50% 30%, #F2C9A0 0 14%, transparent 15%), radial-gradient(ellipse at 50% 78%, #3B5C4A 0 34%, transparent 35%), linear-gradient(160deg, #2E3B33, #101814); }
   .s2 { background: radial-gradient(circle at 50% 30%, #E9B892 0 15%, transparent 16%), radial-gradient(ellipse at 50% 80%, #EDE6DA 0 36%, transparent 37%), linear-gradient(160deg, #6F8F5E, #23361E); }
   .s3 { background: radial-gradient(circle at 50% 31%, #C98F6B 0 14%, transparent 15%), radial-gradient(ellipse at 50% 79%, #1E2B4A 0 34%, transparent 35%), linear-gradient(160deg, #3C3A55, #14141F); }
-  .cap { position: absolute; left: 0; right: 0; bottom: 26%; text-align: center; font-family: Poppins, sans-serif; line-height: .92; }
+  .cap { position: absolute; left: 0; right: 0; bottom: 44%; text-align: center; font-family: Poppins, sans-serif; line-height: .92; }
   .cap small { display: block; color: #fff; font-weight: 700; font-style: italic; font-size: 19px; text-shadow: 0 3px 6px rgba(0,0,0,.55); }
   .cap b { display: inline-block; font-weight: 800; font-size: 40px; letter-spacing: -.02em; text-shadow: 0 4px 8px rgba(0,0,0,.6); animation: pop 3.6s infinite; }
   .cap b i { font-style: normal; }
+  .phone:nth-child(1) .cap, .phone:nth-child(3) .cap { bottom: 56%; }
   .c-lime b { color: #9BE15D; } .c-orange b { color: #FF7A2E; } .c-violet b { color: #A77BFF; }
   .phone:nth-child(2) .cap b { animation-delay: .9s; } .phone:nth-child(3) .cap b { animation-delay: 1.8s; }
   @keyframes pop { 0% { opacity: 0; transform: translateY(14px) scale(1.15); filter: blur(10px) brightness(2.2); } 10% { opacity: 1; transform: none; filter: blur(0) brightness(1.9); } 30% { filter: brightness(1.15); } 85% { opacity: 1; filter: brightness(1.1); } 100% { opacity: 0; } }
@@ -227,7 +237,8 @@
   </div>
   <div class="float f1"><span style="color:rgba(255,255,255,.65)">Montage</span><b>Automatique</b><span class="up">en quelques minutes</span></div>
   <div class="float f2"><span style="color:rgba(255,255,255,.65)">Rendu</span><b>1080 × 1920</b><div class="bars"><i style="height:40%"></i><i style="height:65%"></i><i style="height:50%"></i><i style="height:85%"></i><i style="height:70%"></i><i style="height:100%"></i></div></div>
-  <div class="phones wrap">
+  <div class="hero-blur"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="phones wrap" id="phones">
     <div class="phone"><div class="screen s1"><span class="notch"></span><div class="ui"><span></span><span></span><span></span></div><div class="cap c-orange"><small>to grab</small><b>attention<i>.</i></b></div></div></div>
     <div class="phone"><div class="screen s2"><span class="notch"></span><div class="ui"><span></span><span></span><span></span></div><div class="cap c-lime"><small>ta vidéo</small><b>cartonne<i>.</i></b></div></div></div>
     <div class="phone"><div class="screen s3"><span class="notch"></span><div class="ui"><span></span><span></span><span></span></div><div class="cap c-violet"><small>sans effort</small><b>premium<i>.</i></b></div></div></div>
@@ -359,6 +370,11 @@ document.getElementById('year').textContent = new Date().getFullYear();
 document.querySelector('.wave').innerHTML = Array.from({ length: 18 }, (_, i) => `<i class="${i === 9 ? 'hot' : ''}" style="height:${25 + Math.round(Math.abs(Math.sin(i * 1.7)) * 70)}%"></i>`).join('');
 // nav background on scroll
 const nav = document.getElementById('nav'); const onS = () => nav.classList.toggle('solid', scrollY > 40); addEventListener('scroll', onS, { passive: true }); onS();
+// phones rise out of the blur as you scroll (parallax, side phones a bit slower)
+const phones = document.querySelectorAll('#phones .phone'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let tick = false;
+const rise = () => { tick = false; const y = Math.min(scrollY, 600); phones.forEach((p, i) => { const k = i === 1 ? .22 : .16; p.style.transform = `translateY(${-y * k + (i === 1 ? 0 : 20)}px)`; }); };
+if (!still) { addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(rise); } }, { passive: true }); rise(); }
 // reveal on scroll
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
