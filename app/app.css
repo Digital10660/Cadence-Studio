@@ -278,3 +278,7 @@ select:focus, .inp:focus, textarea:focus { outline: none; border-color: var(--ac
 .menu-link { display: block; padding: 9px 10px; border-radius: 8px; font-weight: 600; color: var(--text, #EDEDF2); text-decoration: none; }
 .menu-link:hover { background: var(--panel3); }
 .plan-tag { margin-top: 4px; color: #C6F59A !important; font-weight: 700; }
+
+/* horizontal / square output in the viewer */
+#cv.land { top: 50%; transform: translate(-50%, -50%); width: calc(100% - 32px); height: auto; max-height: calc(100% - 26px); }
+#cv.sq { width: auto; height: calc(100% - 26px); max-width: calc(100% - 32px); }

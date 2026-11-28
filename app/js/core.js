@@ -1,5 +1,16 @@
 /* Cadence — drawing core: maths, easing, colour, text and shape helpers shared by every layer. */
-export const W = 1080, H = 1920, FPS = 30;
+export let W = 1080, H = 1920;
+export const FPS = 30;
+/* output format: every module that keeps frame-sized buffers registers a resize hook */
+const formatHooks = [];
+export const onFormat = fn => { formatHooks.push(fn); };
+export const FORMATS = { '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1080, 1080], '4:5': [1080, 1350] };
+export function setFormat(w, h) {
+  if (w === W && h === H) return false;
+  W = w; H = h;
+  for (const f of formatHooks) f(w, h);
+  return true;
+}
 
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const lerp = (a, b, t) => a + (b - a) * t;

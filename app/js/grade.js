@@ -1,7 +1,8 @@
 /* Cadence — cinematic colour grading on the GPU (WebGL).
    Exposure, white balance, filmic contrast curve, saturation/vibrance, split-toning (shadows/highlights),
    faded blacks, black & white, all blended by an intensity amount. Applied to the footage only. */
-import { W, H } from './core.js';
+import { W, H, onFormat } from './core.js';
+onFormat((w, h) => { if (glc) { glc.width = w; glc.height = h; } });
 
 /* each look: exp, con (S-curve 0..1), sat, vib, temp (-1 cool .. +1 warm), tint (-1 green .. +1 magenta),
    sh / hi (split-tone colours 0..1) + split amount, fade (black lift), bw, gamma */

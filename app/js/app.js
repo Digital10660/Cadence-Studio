@@ -1,5 +1,5 @@
 /* Cadence Studio — UI: import, automatic edit, style pickers, transcript editing, preview, export. */
-import { W, H, FPS, clamp, FONT_LIST, FONT_GROUPS, ensureFonts, clearMeasureCache } from './core.js';
+import { W, H, FPS, clamp, FONT_LIST, FONT_GROUPS, ensureFonts, clearMeasureCache, setFormat, onFormat, FORMATS } from './core.js';
 import { makePlan } from './director.js';
 import { PRESETS, PRESET_FONTS, resolveStyle, drawCaption, sampleGroup, clearCaptionCache } from './captions.js';
 import { loadIcons } from './icons.js';
@@ -18,7 +18,7 @@ const debounce = (fn, ms) => { let h; return (...a) => { clearTimeout(h); h = se
 
 const DEFAULT_SETTINGS = {
   layout: 'full', capStyle: 'neon', typo: {}, behind: true, look: 'clean', lookAmt: 1, adj: {}, lut: '/luts/kodak_2383_film.cube', lutAmt: .8, template: '', motion: 1, captions: true, capY: .68, capScale: 1,
-  cards: true, zooms: true, icons: true, impacts: true, broll: true, leaks: false, wipes: true, marquee: false, ytCard: false, searchBar: true, avoidFace: true, cardBg: 'blur', grade: false, grain: true, rec: false, watermark: false,
+  cards: true, zooms: true, icons: true, impacts: true, broll: true, leaks: false, wipes: true, marquee: false, ytCard: false, searchBar: true, avoidFace: true, format: 'auto', cardBg: 'blur', grade: false, grain: true, rec: false, watermark: false,
   endCard: false, cta: 'Abonne-toi pour la suite', handle: '', motionCaptions: false,
   frame: { x: .5, y: .4, z: 1, face: .33 }, sfx: true, sfxVol: .7, voiceVol: 1, musicVol: .18, duck: .3, seed: 0,
 };
@@ -81,7 +81,24 @@ const saveNow = async () => {
 const scheduleSave = debounce(saveNow, 1500);
 
 /* ---------------------------------------------------------------- sources */
+/* output format: follows the imported video (horizontal stays horizontal) unless the user forces one */
+function formatKey() {
+  const f = S.settings.format || 'auto';
+  if (f !== 'auto' && FORMATS[f]) return f;
+  const m = S.main; let w = m?.width, h = m?.height;
+  if (m?.rotate && Math.abs(m.rotate) % 180 === 90) [w, h] = [h, w];
+  if (!m?.hasVideo || !w || !h) return '9:16';
+  const r = w / h;
+  return r > 1.2 ? '16:9' : r > .9 ? '1:1' : r > .7 ? '4:5' : '9:16';
+}
+function applyFormat() {
+  const [w, h] = FORMATS[formatKey()];
+  setFormat(w, h);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  cv.classList.toggle('land', w > h); cv.classList.toggle('sq', w <= h && h / w < 1.3);
+}
 async function setupSources() {
+  applyFormat();
   for (const s of [R.srcs.main, ...R.srcs.clips]) s?.pause();
   R.srcs.main = S.main?.hasVideo ? new VSrc(S.main.url) : null;
   R.srcs.clips = S.clips.map(c => new VSrc(c.url));
@@ -239,7 +256,9 @@ function renderPanel() {
     drawThumbs('look');
     return;
   }
-  if (tab === 'layout') p.innerHTML = `<h3>Style de montage</h3><p class="sub">Choisis la structure : Kadro place zooms, cartes et b-rolls tout seul.</p>
+  if (tab === 'layout') p.innerHTML = `<h3>Format de la vidéo</h3><p class="sub">Automatique : une vidéo horizontale reste horizontale, une verticale reste verticale. Actuellement : <b>${formatKey()} · ${W} × ${H}</b></p>
+    ${seg('format', [['auto', 'Auto'], ['9:16', 'Vertical'], ['16:9', 'Horizontal'], ['1:1', 'Carré'], ['4:5', '4:5']])}
+    <h3 style="margin-top:22px">Style de montage</h3><p class="sub">Choisis la structure : Kadro place zooms, cartes et b-rolls tout seul.</p>
     <div class="cards">${LAYOUTS.map(([id, t, d, sc]) => `<button class="lcard ${S.settings.layout === id ? 'on' : ''}" data-layout="${id}"><div class="schema">${sc}</div><div><b>${t}</b><small>${d}</small></div></button>`).join('')}</div>
     <h4>Rythme du montage</h4>${seg('motion', [[0, 'Sobre'], [1, 'Dynamique'], [2, 'Intense']])}
     <p class="muted small" style="margin-top:10px">Sobre : peu d'effets, très propre. Intense : zooms à chaque phrase, cartes fréquentes, icônes et impacts.</p>`;
@@ -329,6 +348,7 @@ const SAMPLES = {
   editorial: [['le', 'TOP', 'des', 'facs'], 1, 'behind'], serif: [['tout', 'commence', 'ici'], 1, 'stack'],
 };
 const PREV = document.createElement('canvas'); PREV.width = W; PREV.height = H; const pv = PREV.getContext('2d');
+onFormat((w, h) => { PREV.width = w; PREV.height = h; });
 function silhouette(g) {
   g.save(); const gr = g.createLinearGradient(0, 300, 0, H); gr.addColorStop(0, '#6A5B52'); gr.addColorStop(1, '#2A2420'); g.fillStyle = gr;
   g.beginPath(); g.ellipse(W / 2, H * .3, 170, 210, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(W / 2 - 420, H); g.bezierCurveTo(W / 2 - 400, H * .5, W / 2 + 400, H * .5, W / 2 + 420, H); g.fill(); g.restore();
@@ -410,7 +430,7 @@ panel.addEventListener('click', async e => {
   const CP = t.closest('[data-comp]'); if (CP) { const cur = { ...(R.style?.comps || {}) }, on = {}; for (const [id] of COMPS) on[id] = !!cur[id]; on[CP.dataset.comp] = !on[CP.dataset.comp]; setTypo('comps', on); typoChanged(); return; }
   if (t.id === 'resetTypo') { S.settings.typo = {}; typoChanged(); return; }
   const AU = t.closest('[data-aud]'); if (AU) { const own = await auditionSfx(AU.dataset.aud, sfxLib, (S.settings.sfxVol ?? .7) + .2); AU.title = own ? 'Son de ton pack' : 'Son intégré'; return; }
-  const G = t.closest('[data-seg]'); if (G) { const v = G.dataset.v; set(G.dataset.seg, isNaN(+v) ? v : +v); rebuild({ panel: true }); return; }
+  const G = t.closest('[data-seg]'); if (G) { const v = G.dataset.v; set(G.dataset.seg, isNaN(+v) ? v : +v); if (G.dataset.seg === 'format') { applyFormat(); clearCaptionCache(); } rebuild({ panel: true }); return; }
   if (t.id === 'saveKit') { const name = prompt('Nom du kit de marque :', S.brand.name || 'Ma marque'); if (!name) return; const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-'); const kit = { ...S.brand, id, name }; brands = [...brands.filter(b => b.id !== id), kit]; S.brand = structuredClone(kit); await fetch('/api/brands', { method: 'POST', body: JSON.stringify(brands) }); toast('Kit « ' + name + ' » enregistré'); renderPanel(); return; }
   if (t.id === 'rmLogo') { S.brand.logo = null; R.logo = null; renderPanel(); rebuild({ keepMix: true }); return; }
   if (t.id === 'rmMusic') { S.music = null; renderPanel(); rebuild(); return; }
@@ -642,7 +662,7 @@ $('#btnLogout').addEventListener('click', async () => { await fetch('/api/auth/l
   if (!('VideoEncoder' in window)) toast('Utilise Chrome ou Edge pour exporter les vidéos.', 8000);
   /* contact sheet of exact frames (used to check an edit at a glance) */
   async function sheet(times, cols = 4, tw = 270) {
-    const th = Math.round(tw * 16 / 9), c = document.createElement('canvas'); c.width = cols * tw; c.height = Math.ceil(times.length / cols) * th;
+    const th = Math.round(tw * H / W), c = document.createElement('canvas'); c.width = cols * tw; c.height = Math.ceil(times.length / cols) * th;
     const x = c.getContext('2d'), f = document.createElement('canvas'); f.width = W; f.height = H; const fg = f.getContext('2d');
     pause();
     for (const [i, t] of times.entries()) { for (const [src, st] of sourceTimes(R, t)) await src.seek(st); drawFrame(fg, t, R); x.drawImage(f, (i % cols) * tw, Math.floor(i / cols) * th, tw, th); x.fillStyle = '#000'; x.fillRect((i % cols) * tw, Math.floor(i / cols) * th, 54, 18); x.fillStyle = '#ff0'; x.font = 'bold 13px sans-serif'; x.fillText(t.toFixed(2) + 's', (i % cols) * tw + 3, Math.floor(i / cols) * th + 13); }

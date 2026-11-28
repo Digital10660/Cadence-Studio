@@ -1,6 +1,6 @@
 /* Cadence — person segmentation (MediaPipe selfie segmenter, runs in the browser).
    Used to put giant words BEHIND the speaker: background -> giant text -> person cut-out on top. */
-import { W, H } from './core.js';
+import { W, H, onFormat } from './core.js';
 
 const VER = '0.10.14';
 let seg = null, faceDet = null, state = 'idle';
@@ -22,11 +22,12 @@ export async function initSeg() {
   } catch (e) { console.warn('segmentation indisponible', e); state = 'failed'; return false; }
 }
 
-const SW = 288, SH = 512;
+let SW = 288, SH = 512;
 const small = document.createElement('canvas'); small.width = SW; small.height = SH; const sg = small.getContext('2d', { willReadFrequently: true });
 const maskC = document.createElement('canvas'); maskC.width = SW; maskC.height = SH; const mg = maskC.getContext('2d');
 const person = document.createElement('canvas'); person.width = W; person.height = H; const pg = person.getContext('2d');
-const maskData = mg.createImageData(SW, SH);
+let maskData = null;
+
 let prev = null, lastKey = null, lastTop = null;
 /** normalised y of the top of the head in the last cut-out (null if nobody) */
 export const headTop = () => lastTop;
@@ -50,6 +51,7 @@ export function cutPerson(frame, key) {
   // top of the head (first row with enough "person"), normalised 0..1
   lastTop = null;
   for (let y = 0; y < SH; y++) { let n = 0; for (let x = 0; x < SW; x++) if (conf[y * SW + x] > .55) n++; if (n > SW * .04) { lastTop = y / SH; break; } }
+  if (!maskData || maskData.width !== SW || maskData.height !== SH) maskData = mg.createImageData(SW, SH);
   const d = maskData.data;
   for (let i = 0; i < conf.length; i++) { let a = (conf[i] - .35) / .3; a = a < 0 ? 0 : a > 1 ? 1 : a * a * (3 - 2 * a); d[i * 4 + 3] = a * 255; }
   mg.putImageData(maskData, 0, 0);
@@ -63,14 +65,18 @@ export function resetSegHistory() { prev = null; lastKey = null; }
 /* face box of the main speaker in a W×H frame, normalised {x0, y0, x1, y1} (null if none / detector unavailable).
    The box is widened to cover hair and chin, so captions keep clear of the whole head. */
 const fcan = document.createElement('canvas'); fcan.width = 360; fcan.height = 640; const fctx = fcan.getContext('2d');
+onFormat((w, h) => {
+  const land = w > h; SW = land ? 512 : 288; SH = land ? 288 : 512; small.width = maskC.width = SW; small.height = maskC.height = SH; maskData = null;
+  person.width = w; person.height = h; fcan.width = land ? 640 : 360; fcan.height = land ? 360 : 640; prev = null; lastKey = null;
+});
 export function detectFace(frame) {
   if (!faceDet) return null;
   try {
-    fctx.drawImage(frame, 0, 0, 360, 640);
+    const FW = fcan.width, FH = fcan.height; fctx.drawImage(frame, 0, 0, FW, FH);
     const r = faceDet.detect(fcan);
     const best = (r.detections || []).map(d => d.boundingBox).filter(Boolean).sort((a, b) => b.width * b.height - a.width * a.height)[0];
     if (!best) return null;
-    const x0 = best.originX / 360, y0 = best.originY / 640, x1 = (best.originX + best.width) / 360, y1 = (best.originY + best.height) / 640, h = y1 - y0;
+    const x0 = best.originX / FW, y0 = best.originY / FH, x1 = (best.originX + best.width) / FW, y1 = (best.originY + best.height) / FH, h = y1 - y0;
     return { x0: Math.max(0, x0 - .04), y0: Math.max(0, y0 - h * .45), x1: Math.min(1, x1 + .04), y1: Math.min(1, y1 + h * .18) };
   } catch (e) { return null; }
 }

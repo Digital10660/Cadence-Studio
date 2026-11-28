@@ -1,6 +1,6 @@
 /* Cadence — compositor: draws one frame of the edit (layouts, zooms, cards, b-roll, captions, overlays)
    and exports the finished video as MP4 (H.264 + AAC) with WebCodecs. */
-import { W, H, FPS, clamp, lerp, P, eOut, eIn, eInOut, eExpo, eBack, eQuint, rr, withT, text, grain, vignette, rgba, onColor, lum, sparkle } from './core.js';
+import { W, H, FPS, onFormat, clamp, lerp, P, eOut, eIn, eInOut, eExpo, eBack, eQuint, rr, withT, text, grain, vignette, rgba, onColor, lum, sparkle } from './core.js';
 import { drawCaption, resolveStyle, hasBack } from './captions.js';
 import { drawScene, drawBg, drawEnd, badge } from './scenes.js';
 import { cutPerson, segReady, headTop, detectFace } from './seg.js';
@@ -58,6 +58,7 @@ export function zoomAt(zooms, t) {
 
 const OFF = document.createElement('canvas'); OFF.width = W; OFF.height = H; const og = OFF.getContext('2d');
 const OFF2 = document.createElement('canvas'); OFF2.width = W; OFF2.height = H; const og2 = OFF2.getContext('2d');
+onFormat((w, h) => { OFF.width = w; OFF.height = h; OFF2.width = w; OFF2.height = h; HEAD.clear(); FACE.clear(); });
 
 /* composite an offscreen layer with its entrance / exit transition */
 function compositeLayer(g, src, ev, t, tin = .32, tout = .26) {

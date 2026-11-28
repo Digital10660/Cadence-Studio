@@ -9,7 +9,7 @@
      number   : huge counting number with the words stacked next to it
    Typography = two roles (small words / keyword) with family, case, weight, colour and effect,
    so serif/sans, caps/lowercase, glow, gradient, outline, block… can be mixed freely. */
-import { W, H, clamp, lerp, P, eOut, eIn, eInOut, eExpo, eBack, measure, text, rr, withT, cleanWord, realWeight, lum, onColor, mixHex, rgba, rng, hash, fitSize } from './core.js';
+import { W, H, onFormat, clamp, lerp, P, eOut, eIn, eInOut, eExpo, eBack, measure, text, rr, withT, cleanWord, realWeight, lum, onColor, mixHex, rgba, rng, hash, fitSize } from './core.js';
 
 export const keyCol = b => (lum(b.accent) > .8 ? b.primary : b.accent);
 const FAM = { font: b => b.font, display: b => b.display, serif: b => b.serif, caps: b => b.caps };
@@ -241,6 +241,7 @@ export function assignComps(groups, st, { behind = false, layout = 'full', seed 
 /* ---------------------------------------------------------------- layout */
 const cache = new Map();
 export function clearCaptionCache() { cache.clear(); }
+onFormat(() => cache.clear());
 
 function mkItem(w, j, role, st, b, size) {
   const r = role === 'key' ? st.key : st.small;
