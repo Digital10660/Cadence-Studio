@@ -375,13 +375,15 @@ function settings() {
     <div class="card"><h3>Formules et prix</h3><p class="sub">Prix mensuels utilisés pour calculer le revenu</p>
       <div class="field"><label>Prix Pro / mois</label><input type="number" min="0" step="0.01" id="s_price_pro" value="${c.price_pro}"></div>
       <div class="field"><label>Prix Business / mois</label><input type="number" min="0" step="0.01" id="s_price_business" value="${c.price_business}"></div>
-      <div class="field"><label>Exports gratuits par mois</label><input type="number" min="0" step="1" id="s_free_exports_month" value="${c.free_exports_month}"><small>Limite prévue pour la formule gratuite</small></div></div>
+      <div class="field"><label>Exports gratuits par mois</label><input type="number" min="0" step="1" id="s_free_exports_month" value="${c.free_exports_month}"><small>Au-delà, la formule gratuite ne peut plus exporter jusqu’au mois suivant.</small></div>
+      <div class="field"><label>Durée max d’une vidéo en gratuit (secondes)</label><input type="number" min="10" step="5" id="s_free_max_duration" value="${c.free_max_duration}"></div>
+      <div class="field"><label>Kits de marque en gratuit</label><input type="number" min="0" step="1" id="s_free_brand_kits" value="${c.free_brand_kits}"><small>Pro et Business : illimité. Les styles Motion pro et Tendance sont réservés aux formules payantes.</small></div></div>
     <div class="card"><h3>Inscriptions</h3><p class="sub">Qui peut créer un compte</p>
       <div class="toggle-row"><div><b>Inscriptions ouvertes</b><div class="muted">Si désactivé, seuls les comptes existants peuvent se connecter.</div></div><label class="switch"><input type="checkbox" id="s_signups_open" ${c.signups_open ? 'checked' : ''}><span></span></label></div>
       <div class="field" style="margin-top:10px"><label>Essai gratuit de la formule Pro (jours)</label><input type="number" min="0" step="1" id="s_trial_days" value="${c.trial_days}"><small>0 = pas d’essai. Les nouveaux inscrits reçoivent Pro pendant ce nombre de jours.</small></div></div>
   </div><div style="margin-top:16px"><button class="btn primary" id="sSave">Enregistrer les paramètres</button></div>`;
   $('#sSave').onclick = async () => {
-    const v = id => $('#s_' + id), body = { app_name: v('app_name').value.trim() || 'Cadence Studio', currency: v('currency').value, price_pro: +v('price_pro').value, price_business: +v('price_business').value, free_exports_month: +v('free_exports_month').value, signups_open: v('signups_open').checked, trial_days: +v('trial_days').value };
+    const v = id => $('#s_' + id), body = { app_name: v('app_name').value.trim() || 'Cadence Studio', currency: v('currency').value, price_pro: +v('price_pro').value, price_business: +v('price_business').value, free_exports_month: +v('free_exports_month').value, free_max_duration: +v('free_max_duration').value, free_brand_kits: +v('free_brand_kits').value, signups_open: v('signups_open').checked, trial_days: +v('trial_days').value };
     try { await api('/api/admin/settings', body); toast('Paramètres enregistrés'); await refresh(); } catch (e) { toast(e.message); }
   };
 }

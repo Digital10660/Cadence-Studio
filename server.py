@@ -336,7 +336,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_file(os.path.join(APP, "site.html"))
             if p == "/api/public/plans":
                 c = db.get_settings()
-                return self.send_json({k: c[k] for k in ("app_name", "currency", "price_pro", "price_business", "trial_days", "free_exports_month", "signups_open")})
+                return self.send_json({k: c[k] for k in ("app_name", "currency", "price_pro", "price_business", "trial_days", "free_exports_month", "free_max_duration", "signups_open")})
             if p in ("/admin", "/admin/"):
                 return self.send_file(os.path.join(APP, "admin.html"))
             if p == "/api/admin/overview":
@@ -385,6 +385,9 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/brands":
                 u = self.need_user()
                 return u and self.send_json(db.get_doc(u["id"], "brands", DEFAULT_BRANDS))
+            if p == "/api/quota":
+                u = self.need_user()
+                return u and self.send_json(db.quota(u))
             if p == "/api/styles":
                 u = self.need_user()
                 return u and self.send_json(db.get_doc(u["id"], "styles", []))
@@ -456,6 +459,13 @@ class Handler(BaseHTTPRequestHandler):
                 dest = lib_path(file)
                 self.read_body(dest)
                 info = probe(dest) if os.path.splitext(name)[1].lower() not in (".png", ".jpg", ".jpeg", ".webp", ".ttf", ".otf", ".woff", ".woff2", ".svg") else {}
+                qu = db.quota(self.user())
+                if q.get("main", [""])[0] == "1" and qu["maxDuration"] and (info.get("duration") or 0) > qu["maxDuration"] + 0.5:
+                    try:
+                        os.remove(dest)
+                    except OSError:
+                        pass
+                    return self.send_json({"error": f"La formule gratuite accepte les vidéos de {qu['maxDuration']} secondes maximum. Passe en Pro pour des vidéos plus longues.", "upgrade": True}, 402)
                 return self.send_json({"file": file, "url": f"/media/{file}", "name": name, **info})
             if p == "/api/transcribe":
                 body = json.loads(self.read_body() or b"{}")
@@ -466,6 +476,10 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=transcribe_job, args=(jid, body["file"], body.get("lang") or "fr", model), daemon=True).start()
                 return self.send_json({"job": jid, "model": model})
             if p == "/api/export":
+                qu = db.quota(self.user())
+                if qu["exportsLimit"] is not None and qu["exportsUsed"] >= qu["exportsLimit"]:
+                    self.read_body()
+                    return self.send_json({"error": f"Tu as utilisé tes {qu['exportsLimit']} exports gratuits de ce mois-ci. Passe en Pro pour exporter sans limite.", "upgrade": True}, 402)
                 name = safe_name(q.get("name", ["video.mp4"])[0])
                 if not name.lower().endswith(".mp4"):
                     name += ".mp4"
@@ -492,6 +506,9 @@ class Handler(BaseHTTPRequestHandler):
                 body = json.loads(self.read_body() or b"[]")
                 u = self.need_user()
                 if u:
+                    qu = db.quota(u)
+                    if qu["brandKits"] is not None and isinstance(body, list) and len([b for b in body if b.get("id") not in ("cadence", "dmcom", "caeis")]) > qu["brandKits"]:
+                        return self.send_json({"error": f"La formule gratuite permet {qu['brandKits']} kit de marque. Passe en Pro pour en créer plus.", "upgrade": True}, 402)
                     db.set_doc(u["id"], "brands", body)
                     return self.send_json({"ok": True})
                 return

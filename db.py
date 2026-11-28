@@ -74,7 +74,8 @@ def init(data_dir):
 
 # ---------------------------------------------------------------- activity log & app settings
 DEFAULT_SETTINGS = {"app_name": "Kadro", "currency": "EUR", "price_pro": 19.0, "price_business": 49.0,
-                    "signups_open": True, "trial_days": 0, "free_exports_month": 10}
+                    "signups_open": True, "trial_days": 0, "free_exports_month": 10,
+                    "free_max_duration": 90, "free_brand_kits": 1}
 
 
 def log(c, uid, typ, meta=None):
@@ -228,6 +229,25 @@ def admin_overview():
 
 
 PLANS = ("free", "pro", "business")
+
+
+def month_start(now=None):
+    t = time.localtime(now or time.time())
+    return time.mktime((t.tm_year, t.tm_mon, 1, 0, 0, 0, 0, 0, -1))
+
+
+def quota(user):
+    """What the user's plan allows right now (None = unlimited)."""
+    cfg = get_settings()
+    free = user.get("plan", "free") == "free" and user.get("role") != "admin"  # the owner is never limited
+    with _lock, _conn() as c:
+        used = c.execute("SELECT COUNT(*) FROM events WHERE user_id = ? AND type = 'export' AND ts >= ?",
+                         (user["id"], month_start())).fetchone()[0]
+    return {"plan": user.get("plan", "free"), "exportsUsed": used,
+            "exportsLimit": int(cfg["free_exports_month"]) if free else None,
+            "maxDuration": int(cfg["free_max_duration"]) if free else None,
+            "brandKits": int(cfg["free_brand_kits"]) if free else None,
+            "premiumStyles": not free}
 
 
 def _series(c, typ, days=30, distinct=False):

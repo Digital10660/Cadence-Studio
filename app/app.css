@@ -290,3 +290,13 @@ body.simple .adv { display: none !important; }
 body.simple #rail button[data-tab="layout"], body.simple #rail button[data-tab="color"],
 body.simple #rail button[data-tab="motion"], body.simple #rail button[data-tab="sound"] { display: none; }
 @media (max-width: 900px) { .mode-sw button { padding: 5px 8px; } }
+
+/* ---------- plan limits */
+.scard.locked canvas { filter: saturate(.6) brightness(.75); }
+.scard .lock { position: absolute; top: 8px; right: 8px; background: rgba(11,11,14,.82); border: 1px solid var(--line2); color: #DFF8C6; font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 99px; }
+.scard { position: relative; }
+.upsell-card { max-width: 420px; text-align: left; }
+.upsell-card .up-ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: linear-gradient(135deg, #B4EE6E, #2F9E5B); color: #0B2A1D; margin-bottom: 12px; }
+.upsell-card h3 { margin: 0 0 6px; font-size: 20px; }
+.upsell-card p { color: var(--muted); margin: 0 0 12px; }
+.upsell-card ul { margin: 0 0 18px; padding-left: 18px; color: #DADAE2; line-height: 1.9; }

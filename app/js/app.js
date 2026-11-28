@@ -37,11 +37,11 @@ function busy(msg, p = null) { $('#busy').hidden = false; $('#busyText').textCon
 const busyOff = () => { $('#busy').hidden = true; };
 
 /* ---------------------------------------------------------------- server */
-function upload(file, onP) {
+function upload(file, onP, main = false) {
   return new Promise((res, rej) => {
-    const x = new XMLHttpRequest(); x.open('POST', '/api/upload?name=' + encodeURIComponent(file.name));
+    const x = new XMLHttpRequest(); x.open('POST', '/api/upload?name=' + encodeURIComponent(file.name) + (main ? '&main=1' : ''));
     x.upload.onprogress = e => onP?.(e.loaded / e.total);
-    x.onload = () => x.status < 300 ? res(JSON.parse(x.responseText)) : rej(new Error(x.responseText));
+    x.onload = () => { if (x.status < 300) return res(JSON.parse(x.responseText)); let j = {}; try { j = JSON.parse(x.responseText); } catch { } if (j.upgrade) upsell(j.error); const er = new Error(j.error || x.responseText); er.upgrade = !!j.upgrade; rej(er); };
     x.onerror = () => rej(new Error('Le serveur Kadro ne répond pas.')); x.send(file);
   });
 }
@@ -231,8 +231,24 @@ const fontSel = k => `<select data-brand="${k}">${fontGroups(S.brand[k])}</selec
 /* exact typeface for a caption role; empty = the brand font of the chosen type */
 const familySel = (role, r) => { const brandFam = ({ font: S.brand.font, display: S.brand.display, serif: S.brand.serif, caps: S.brand.caps })[r.fam] || S.brand.font; return `<select data-typo="${role}.family"><option value="" ${!r.family ? 'selected' : ''}>Police de la marque (${esc(brandFam)})</option>${fontGroups(r.family)}</select>`; };
 
+/* ---------------------------------------------------------------- plan limits */
+let QUOTA = { plan: 'free', exportsUsed: 0, exportsLimit: null, maxDuration: null, brandKits: null, premiumStyles: true };
+const PREMIUM_CATS = ['Motion pro', 'Tendance'];
+const isPremiumStyle = id => PREMIUM_CATS.includes(PRESETS[id]?.cat);
+const styleLocked = id => !QUOTA.premiumStyles && isPremiumStyle(id);
+async function loadQuota() {
+  try { QUOTA = await (await fetch('/api/quota')).json(); } catch { }
+  const q = QUOTA, el = $('#menuQuota');
+  if (el) el.textContent = q.exportsLimit == null ? 'Exports illimités' : `Exports ce mois-ci : ${q.exportsUsed} / ${q.exportsLimit}`;
+  return q;
+}
+function upsell(msg) {
+  const m = $('#upsell'); $('#upsellText').textContent = msg || 'Cette fonction fait partie de la formule Pro.'; m.hidden = false;
+}
 /* Simple mode (default): the essential path only. Advanced mode: every control. Remembered per browser. */
-const CURATED = ['ember', 'emberviolet', 'emberblue', 'embergreen', 'emberwhite', 'lavande', 'neon', 'editorial', 'karaoke', 'hormozi'];
+const CURATED_PRO = ['ember', 'emberviolet', 'emberblue', 'embergreen', 'emberwhite', 'lavande', 'neon', 'editorial', 'karaoke', 'hormozi'];
+const CURATED_FREE = ['neon', 'editorial', 'karaoke', 'hormozi', 'podcast', 'minimal', 'highlight', 'serif', 'ember', 'emberviolet'];
+const CURATED_LIST = () => (typeof QUOTA !== 'undefined' && !QUOTA.premiumStyles ? CURATED_FREE : CURATED_PRO);
 const SIMPLE_TABS = ['templates', 'captions', 'brand', 'media'];
 let uiMode = 'simple';
 try { uiMode = localStorage.getItem('kadro_mode') || 'simple'; } catch { }
@@ -282,7 +298,7 @@ function renderPanel() {
     p.innerHTML = `<h3>Sous-titres</h3><p class="sub">Chaque phrase est placée comme le ferait un motion designer : empilée, en escalier, en coin, derrière toi… synchronisée au mot près.</p>
     ${sw('captions', 'Afficher les sous-titres')}${sw('avoidFace', 'Ne jamais couvrir le visage')}
     <div class="gal-tip">▶ Survole un style pour le voir bouger · Clique : il s'applique à toute ta vidéo.</div>
-    ${(SIMPLE() ? [['Sélection', CURATED.filter(id => PRESETS[id])]] : PRESET_CATS.map(cat => [cat, Object.keys(PRESETS).filter(id => PRESETS[id].cat === cat && !PRESETS[id].hidden)])).map(([cat, ids]) => `<h4>${cat}</h4><div class="sgrid3">${ids.map(id => { const pr = PRESETS[id]; return `<button class="scard v ${S.settings.capStyle === id ? 'on' : ''}" data-cap="${id}" title="${esc(pr.hint)}"><canvas width="216" height="384" data-prev="${id}"></canvas><div><b>${pr.label}</b></div></button>`; }).join('')}</div>`).join('')}
+    ${(SIMPLE() ? [['Sélection', CURATED_LIST().filter(id => PRESETS[id])]] : PRESET_CATS.map(cat => [cat, Object.keys(PRESETS).filter(id => PRESETS[id].cat === cat && !PRESETS[id].hidden)])).map(([cat, ids]) => `<h4>${cat}</h4><div class="sgrid3">${ids.map(id => { const pr = PRESETS[id]; return `<button class="scard v ${S.settings.capStyle === id ? 'on' : ''} ${styleLocked(id) ? 'locked' : ''}" data-cap="${id}" title="${esc(pr.hint)}"><canvas width="216" height="384" data-prev="${id}"></canvas>${styleLocked(id) ? '<span class="lock">🔒 Pro</span>' : ''}<div><b>${pr.label}</b></div></button>`; }).join('')}</div>`).join('')}
     ${SIMPLE() ? `<h4>Taille</h4>${range('capScale', 'Taille des sous-titres', .7, 1.4, .05, v => `×${(+v).toFixed(2)}`)}<p class="muted small" style="margin-top:14px">Plus de styles et tous les réglages fins (polices, couleurs, effets, position) : passe en mode <b>Avancé</b> en haut.</p>` : ''}
     <div class="adv"><h4>Personnaliser</h4>
     <div class="sub2">Petits mots</div>
@@ -437,13 +453,13 @@ panel.addEventListener('click', async e => {
   if (t.closest('#saveStyle')) { const name = prompt('Nom de ton style :', 'Mon style ' + (myStyles.length + 1)); if (!name) return; const st = snapshotStyle(S.settings, name); myStyles.push(st); S.settings.template = st.id; await fetch('/api/styles', { method: 'POST', body: JSON.stringify(myStyles) }); toast('Style « ' + name + ' » enregistré'); renderPanel(); return; }
   const LU = t.closest('[data-lut]'); if (LU) { const url = LU.dataset.lut || null; if (url) await loadLut(url).catch(() => toast('LUT illisible')); S.settings.lut = url; document.querySelectorAll('[data-lut]').forEach(x => x.classList.toggle('on', x === LU)); scheduleSave(); return; }
   const LK = t.closest('[data-look]'); if (LK) { S.settings.look = LK.dataset.look; document.querySelectorAll('[data-look]').forEach(x => x.classList.toggle('on', x === LK)); scheduleSave(); return; }
-  const C = t.closest('[data-cap]'); if (C) { S.settings.capStyle = C.dataset.cap; S.settings.typo = {}; S.settings.captions = true; typoChanged(); toast('Sous-titres « ' + (PRESETS[C.dataset.cap]?.label || '') + ' » appliqués'); scheduleSave(); return; }
+  const C = t.closest('[data-cap]'); if (C && styleLocked(C.dataset.cap)) { upsell(`Le style « ${PRESETS[C.dataset.cap].label} » fait partie de la formule Pro.`); return; } if (C) { S.settings.capStyle = C.dataset.cap; S.settings.typo = {}; S.settings.captions = true; typoChanged(); toast('Sous-titres « ' + (PRESETS[C.dataset.cap]?.label || '') + ' » appliqués'); scheduleSave(); return; }
   const TS = t.closest('[data-tseg]'); if (TS) { const v = TS.dataset.v; setTypo(TS.dataset.tseg, /\.w$/.test(TS.dataset.tseg) ? +v : v); if (TS.dataset.tseg === 'small.w') setTypo('small.wLine', +v); typoChanged(); return; }
   const CP = t.closest('[data-comp]'); if (CP) { const cur = { ...(R.style?.comps || {}) }, on = {}; for (const [id] of COMPS) on[id] = !!cur[id]; on[CP.dataset.comp] = !on[CP.dataset.comp]; setTypo('comps', on); typoChanged(); return; }
   if (t.id === 'resetTypo') { S.settings.typo = {}; typoChanged(); return; }
   const AU = t.closest('[data-aud]'); if (AU) { const own = await auditionSfx(AU.dataset.aud, sfxLib, (S.settings.sfxVol ?? .7) + .2); AU.title = own ? 'Son de ton pack' : 'Son intégré'; return; }
   const G = t.closest('[data-seg]'); if (G) { const v = G.dataset.v; set(G.dataset.seg, isNaN(+v) ? v : +v); if (G.dataset.seg === 'format') { applyFormat(); clearCaptionCache(); } rebuild({ panel: true }); return; }
-  if (t.id === 'saveKit') { const name = prompt('Nom du kit de marque :', S.brand.name || 'Ma marque'); if (!name) return; const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-'); const kit = { ...S.brand, id, name }; brands = [...brands.filter(b => b.id !== id), kit]; S.brand = structuredClone(kit); await fetch('/api/brands', { method: 'POST', body: JSON.stringify(brands) }); toast('Kit « ' + name + ' » enregistré'); renderPanel(); return; }
+  if (t.id === 'saveKit') { const name = prompt('Nom du kit de marque :', S.brand.name || 'Ma marque'); if (!name) return; const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-'); const kit = { ...S.brand, id, name }; brands = [...brands.filter(b => b.id !== id), kit]; S.brand = structuredClone(kit); { const r = await fetch('/api/brands', { method: 'POST', body: JSON.stringify(brands) }); if (r.status === 402) { brands = brands.filter(b => b.id !== id); upsell((await r.json()).error); renderPanel(); return; } } toast('Kit « ' + name + ' » enregistré'); renderPanel(); return; }
   if (t.id === 'rmLogo') { S.brand.logo = null; R.logo = null; renderPanel(); rebuild({ keepMix: true }); return; }
   if (t.id === 'rmMusic') { S.music = null; renderPanel(); rebuild(); return; }
   if (t.dataset.rmclip) { const i = +t.dataset.rmclip; S.clips.splice(i, 1); R.srcs.clips[i]?.pause(); R.srcs.clips.splice(i, 1); S.overrides.broll = {}; renderPanel(); rebuild(); return; }
@@ -491,7 +507,7 @@ async function startFromFile(file) {
   $('#home').hidden = true;
   try {
     busy('Import de la vidéo…', 0);
-    const info = await upload(file, p => busy('Import de la vidéo…', p));
+    const info = await upload(file, p => busy('Import de la vidéo…', p), true);
     await startFromInfo(info, file.name);
   } catch (e) { busyOff(); toast('Erreur : ' + e.message, 6000); }
 }
@@ -568,6 +584,7 @@ const dz = $('#dropMain');
 dz.addEventListener('drop', e => startFromFile(e.dataTransfer.files[0]));
 $('#btnFromText').addEventListener('click', startFromText);
 $('#btnHome').addEventListener('click', showHome);
+$('#upsellClose').addEventListener('click', () => { $('#upsell').hidden = true; });
 $('#modeSw').addEventListener('click', e => {
   const b = e.target.closest('[data-mode]'); if (!b || b.dataset.mode === uiMode) return;
   uiMode = b.dataset.mode; try { localStorage.setItem('kadro_mode', uiMode); } catch { }
@@ -599,6 +616,9 @@ let cancelled = false;
 $('#expCancel').addEventListener('click', () => { cancelled = true; });
 $('#btnExport').addEventListener('click', async () => {
   if (!plan) return;
+  const q = await loadQuota();
+  if (q.exportsLimit != null && q.exportsUsed >= q.exportsLimit) return upsell(`Tu as utilisé tes ${q.exportsLimit} exports gratuits de ce mois-ci. Passe en Pro pour exporter sans limite.`);
+  if (styleLocked(S.settings.capStyle)) return upsell(`Ta vidéo utilise le style « ${PRESETS[S.settings.capStyle].label} », réservé à la formule Pro. Choisis un autre style ou passe en Pro.`);
   pause(); cancelled = false;
   const modal = $('#exportModal'), bar = $('#expBar'), txt = $('#expText'), th = $('#expThumb').getContext('2d');
   modal.hidden = false; $('#expTitle').textContent = 'Export en cours'; bar.style.width = '0%'; txt.textContent = 'Mixage du son…';
@@ -618,6 +638,7 @@ $('#btnExport').addEventListener('click', async () => {
     $('#expActions').innerHTML = `<a class="btn" href="${esc(r.url)}" download="${esc(r.name)}">Télécharger</a><button class="btn" id="expOpen">Ouvrir le dossier</button><button class="btn primary" id="expClose">Fermer</button>`;
     $('#expOpen').onclick = () => fetch('/api/open?what=exports', { method: 'POST' });
     $('#expClose').onclick = () => { modal.hidden = true; };
+    loadQuota();
   } catch (e) { console.error(e); txt.textContent = 'Erreur pendant l’export : ' + (e.message || e); $('#expActions').innerHTML = '<button class="btn" id="expClose">Fermer</button>'; $('#expClose').onclick = () => { modal.hidden = true; }; }
 });
 
@@ -669,6 +690,7 @@ $('#btnLogout').addEventListener('click', async () => { await fetch('/api/auth/l
   requestAnimationFrame(loop);
   renderPanel();
   me = await ensureAuth();
+  await loadQuota();
   try { brands = await (await fetch('/api/brands')).json(); if (!Array.isArray(brands) || !brands.length) brands = [DEFAULT_BRAND]; } catch { brands = [DEFAULT_BRAND]; }
   try { luts = await (await fetch('/api/luts')).json(); myStyles = await (await fetch('/api/styles')).json(); if (!Array.isArray(myStyles)) myStyles = []; } catch { }
   if (S.settings.lut) loadLut(S.settings.lut).catch(() => { });

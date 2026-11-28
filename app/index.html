@@ -83,7 +83,7 @@ if (location.protocol === 'file:') {
     <p class="muted small auth-note">Ton compte et tes projets sont enregistrés sur cet ordinateur : Kadro fonctionne même sans internet.</p>
   </form>
 </div>
-<div class="menu" id="userMenu" hidden><div class="menu-head"><b id="menuName"></b><small id="menuEmail"></small><small id="menuPlan" class="plan-tag"></small></div><a id="lnkAdmin" class="menu-link" href="/admin" hidden>Tableau de bord admin</a><button id="btnLogout">Se déconnecter</button></div>
+<div class="menu" id="userMenu" hidden><div class="menu-head"><b id="menuName"></b><small id="menuEmail"></small><small id="menuPlan" class="plan-tag"></small><small id="menuQuota" class="muted"></small></div><a class="menu-link" href="/site#tarifs" target="_blank">Voir les formules</a><a id="lnkAdmin" class="menu-link" href="/admin" hidden>Tableau de bord admin</a><button id="btnLogout">Se déconnecter</button></div>
 
 <!-- start screen -->
 <div class="home" id="home">
@@ -118,6 +118,11 @@ if (location.protocol === 'file:') {
     <div class="modal-actions" id="expActions"><button class="btn ghost" id="expCancel">Annuler</button></div>
   </div>
 </div>
+<div class="modal" id="upsell" hidden><div class="modal-card upsell-card">
+  <div class="up-ico">✦</div><h3>Passe à la formule Pro</h3><p id="upsellText"></p>
+  <ul><li>Exports illimités</li><li>Tous les styles premium (Braise, Tendance…)</li><li>Vidéos longues</li><li>Kits de marque illimités</li></ul>
+  <div class="modal-actions"><button class="btn ghost" id="upsellClose">Plus tard</button><a class="btn primary" href="/site#tarifs" target="_blank">Voir les formules</a></div>
+</div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script type="module" src="/app/js/app.js"></script>

@@ -327,7 +327,7 @@
   <p class="muted" style="margin-top:12px" id="trialNote"></p>
   <div class="plans" style="text-align:left">
     <div class="plan"><h3>Gratuit</h3><div class="price" id="pFree">0</div><p class="muted">Pour découvrir</p>
-      <ul><li><span id="freeExports">10</span>&nbsp;exports par mois</li><li>Sous-titres animés</li><li>Montage automatique</li><li>Export 1080 × 1920</li></ul><a class="btn btn-line" href="/studio">Commencer</a></div>
+      <ul><li><span id="freeExports">10</span>&nbsp;exports par mois</li><li>Vidéos jusqu’à <span id="freeDur">90</span> s</li><li>Styles de sous-titres essentiels</li><li>Montage automatique</li><li>1 kit de marque</li></ul><a class="btn btn-line" href="/studio">Commencer</a></div>
     <div class="plan pop"><h3>Pro <span class="tag" style="background:var(--lime);color:var(--ink)">Populaire</span></h3><div class="price" id="pPro">—</div><p class="muted">Pour les créateurs réguliers</p>
       <ul><li>Exports illimités</li><li>Tous les styles premium + effet Studio</li><li>Étalonnage et LUT</li><li>Kits de marque, polices et logo</li><li>Sound design complet</li></ul><a class="btn btn-lime" href="/studio">Passer en Pro</a></div>
     <div class="plan"><h3>Business</h3><div class="price" id="pBiz">—</div><p class="muted">Pour les agences et les équipes</p>
@@ -386,7 +386,7 @@ fetch('/api/public/plans').then(r => r.json()).then(c => {
   document.getElementById('pFree').innerHTML = m(0) + per;
   document.getElementById('pPro').innerHTML = m(c.price_pro) + per;
   document.getElementById('pBiz').innerHTML = m(c.price_business) + per;
-  document.getElementById('freeExports').textContent = c.free_exports_month;
+  document.getElementById('freeExports').textContent = c.free_exports_month; if (document.getElementById('freeDur')) document.getElementById('freeDur').textContent = c.free_max_duration;
   if (c.trial_days > 0) document.getElementById('trialNote').textContent = `${c.trial_days} jours d’essai gratuit de la formule Pro à l’inscription.`;
   if (c.app_name && c.app_name !== 'Kadro') document.querySelectorAll('.appname').forEach(e => e.textContent = c.app_name);
 }).catch(() => {});
