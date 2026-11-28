@@ -55,6 +55,12 @@ def init(data_dir):
             k TEXT NOT NULL, v TEXT NOT NULL, PRIMARY KEY (user_id, k));
         CREATE INDEX IF NOT EXISTS idx_projects_user ON projects(user_id, updated DESC);
         """)
+        c.executescript("""
+        CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, user_id TEXT, type TEXT NOT NULL, meta TEXT);
+        CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts DESC);
+        CREATE INDEX IF NOT EXISTS idx_events_user ON events(user_id, ts DESC);
+        CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+        """)
         cols = {r[1] for r in c.execute("PRAGMA table_info(users)")}
         for col, ddl in (("role", "TEXT NOT NULL DEFAULT 'user'"), ("plan", "TEXT NOT NULL DEFAULT 'free'"),
                          ("plan_until", "REAL"), ("last_seen", "REAL"), ("disabled", "INTEGER NOT NULL DEFAULT 0"),
@@ -64,6 +70,42 @@ def init(data_dir):
         # the very first account is the owner / admin
         if not c.execute("SELECT 1 FROM users WHERE role = 'admin'").fetchone():
             c.execute("UPDATE users SET role = 'admin' WHERE id = (SELECT id FROM users ORDER BY created LIMIT 1)")
+
+
+# ---------------------------------------------------------------- activity log & app settings
+DEFAULT_SETTINGS = {"app_name": "Cadence Studio", "currency": "EUR", "price_pro": 19.0, "price_business": 49.0,
+                    "signups_open": True, "trial_days": 0, "free_exports_month": 10}
+
+
+def log(c, uid, typ, meta=None):
+    c.execute("INSERT INTO events (ts, user_id, type, meta) VALUES (?,?,?,?)",
+              (time.time(), uid, typ, json.dumps(meta, ensure_ascii=False) if meta else None))
+
+
+def get_settings():
+    with _lock, _conn() as c:
+        rows = {r["k"]: json.loads(r["v"]) for r in c.execute("SELECT k, v FROM settings")}
+    return {**DEFAULT_SETTINGS, **rows}
+
+
+def set_settings(changes, me):
+    out = {}
+    for k, v in (changes or {}).items():
+        if k not in DEFAULT_SETTINGS:
+            continue
+        d = DEFAULT_SETTINGS[k]
+        try:
+            v = bool(v) if isinstance(d, bool) else type(d)(v)
+        except Exception:
+            raise AuthError(f"Valeur invalide pour {k}.")
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v < 0:
+            raise AuthError("Les valeurs ne peuvent pas être négatives.")
+        out[k] = v
+    with _lock, _conn() as c:
+        for k, v in out.items():
+            c.execute("INSERT INTO settings VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", (k, json.dumps(v)))
+        if out:
+            log(c, me, "settings", out)
 
 
 # ---------------------------------------------------------------- passwords
@@ -94,12 +136,18 @@ def register(email, name, password, legacy_dir=None):
     if len(password or "") < 8:
         raise AuthError("Le mot de passe doit contenir au moins 8 caractères.")
     uid = secrets.token_hex(8)
+    cfg = get_settings()
     with _lock, _conn() as c:
         if c.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
             raise AuthError("Un compte existe déjà avec cette adresse.")
         first = c.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
+        if not first and not cfg["signups_open"]:
+            raise AuthError("Les inscriptions sont fermées pour le moment.")
         c.execute("INSERT INTO users (id, email, name, pw_hash, created, role) VALUES (?,?,?,?,?,?)",
                   (uid, email, name, _hash(password), time.time(), "admin" if first else "user"))
+        if not first and cfg["trial_days"] > 0:
+            c.execute("UPDATE users SET plan = 'pro', plan_until = ? WHERE id = ?", (time.time() + cfg["trial_days"] * 86400, uid))
+        log(c, uid, "signup", {"email": email})
     if first and legacy_dir:
         _adopt_legacy(uid, legacy_dir)
     return login(email, password)
@@ -122,6 +170,7 @@ def login(email, password):
         if u["disabled"]:
             raise AuthError("Ce compte est suspendu. Contacte l'administrateur.")
         _fails.pop(email, None)
+        log(c, u["id"], "login")
         token = secrets.token_urlsafe(32)
         c.execute("DELETE FROM sessions WHERE expires < ?", (time.time(),))
         c.execute("INSERT INTO sessions VALUES (?,?,?)", (token, u["id"], time.time() + SESSION_DAYS * 86400))
@@ -153,6 +202,7 @@ def user_for(token):
 def count_export(uid):
     with _lock, _conn() as c:
         c.execute("UPDATE users SET exports = exports + 1 WHERE id = ?", (uid,))
+        log(c, uid, "export")
 
 
 def admin_overview():
@@ -180,6 +230,83 @@ def admin_overview():
 PLANS = ("free", "pro", "business")
 
 
+def _series(c, typ, days=30, distinct=False):
+    now = time.time()
+    start = now - days * 86400
+    marks = ",".join("?" * len(typ))
+    rows = c.execute(f"SELECT ts, user_id FROM events WHERE type IN ({marks}) AND ts >= ?", (*typ, start)).fetchall()
+    buckets = [set() if distinct else 0 for _ in range(days)]
+    for r in rows:
+        i = min(days - 1, int((r["ts"] - start) // 86400))
+        if distinct:
+            buckets[i].add(r["user_id"])
+        else:
+            buckets[i] += 1
+    return [len(b) if distinct else b for b in buckets]
+
+
+def admin_dashboard():
+    base = admin_overview()
+    cfg = get_settings()
+    now = time.time()
+    price = {"pro": cfg["price_pro"], "business": cfg["price_business"]}
+    paying = [u for u in base["users"] if u["plan"] != "free" and not u.get("expired") and not u["disabled"]]
+    with _lock, _conn() as c:
+        series = {"signups": _series(c, ("signup",)), "active": _series(c, ("login", "export", "project"), distinct=True),
+                  "exports": _series(c, ("export",))}
+        recent = [dict(r) for r in c.execute("SELECT e.ts, e.type, e.meta, u.name, u.email FROM events e LEFT JOIN users u ON u.id = e.user_id ORDER BY e.ts DESC LIMIT 12")]
+    base["stats"]["mrr"] = round(sum(price.get(u["plan"], 0) for u in paying), 2)
+    base["stats"]["expiring"] = [u for u in paying if u["plan_until"] and 0 < u["plan_until"] - now < 7 * 86400]
+    base["stats"]["conversion"] = round(100 * len(paying) / max(1, len(base["users"])), 1)
+    base.update(series=series, recent=recent, settings=cfg)
+    return base
+
+
+def admin_user_detail(uid):
+    with _lock, _conn() as c:
+        u = c.execute("SELECT id, email, name, role, plan, plan_until, created, last_seen, disabled, exports FROM users WHERE id = ?", (uid,)).fetchone()
+        if not u:
+            return None
+        projects = [dict(r) for r in c.execute("SELECT id, name, updated FROM projects WHERE user_id = ? ORDER BY updated DESC", (uid,))]
+        events = [dict(r) for r in c.execute("SELECT ts, type, meta FROM events WHERE user_id = ? ORDER BY ts DESC LIMIT 40", (uid,))]
+        sessions = c.execute("SELECT COUNT(*) FROM sessions WHERE user_id = ? AND expires > ?", (uid, time.time())).fetchone()[0]
+    return {"user": dict(u), "projects": projects, "events": events, "sessions": sessions}
+
+
+def admin_events(limit=200, typ=None):
+    q = "SELECT e.ts, e.type, e.meta, e.user_id, u.name, u.email FROM events e LEFT JOIN users u ON u.id = e.user_id"
+    args = []
+    if typ:
+        q += " WHERE e.type = ?"
+        args.append(typ)
+    q += " ORDER BY e.ts DESC LIMIT ?"
+    args.append(int(limit))
+    with _lock, _conn() as c:
+        return [dict(r) for r in c.execute(q, args)]
+
+
+def admin_delete_user(uid, me):
+    if uid == me:
+        raise AuthError("Tu ne peux pas supprimer ton propre compte.")
+    with _lock, _conn() as c:
+        u = c.execute("SELECT email FROM users WHERE id = ?", (uid,)).fetchone()
+        if not u:
+            raise AuthError("Utilisateur introuvable.")
+        c.execute("DELETE FROM users WHERE id = ?", (uid,))
+        log(c, me, "admin_delete", {"email": u["email"]})
+
+
+def admin_reset_password(uid, me):
+    temp = secrets.token_urlsafe(7)
+    with _lock, _conn() as c:
+        if not c.execute("SELECT 1 FROM users WHERE id = ?", (uid,)).fetchone():
+            raise AuthError("Utilisateur introuvable.")
+        c.execute("UPDATE users SET pw_hash = ? WHERE id = ?", (_hash(temp), uid))
+        c.execute("DELETE FROM sessions WHERE user_id = ?", (uid,))
+        log(c, uid, "admin_reset", {"by": me})
+    return temp
+
+
 def admin_update(uid, changes, me):
     sets, vals = [], []
     if "plan" in changes:
@@ -202,6 +329,9 @@ def admin_update(uid, changes, me):
         return
     with _lock, _conn() as c:
         c.execute(f"UPDATE users SET {', '.join(sets)} WHERE id = ?", (*vals, uid))
+        meta = {k: changes[k] for k in changes if k in ("plan", "plan_until", "disabled", "role")}
+        meta["by"] = me
+        log(c, uid, "admin_change", meta)
         if changes.get("disabled"):
             c.execute("DELETE FROM sessions WHERE user_id = ?", (uid,))
 
@@ -239,6 +369,8 @@ def get_project(uid, pid):
 def save_project(uid, pid, data):
     name = str((data or {}).get("name") or "Projet sans titre")[:200]
     with _lock, _conn() as c:
+        if not c.execute("SELECT 1 FROM projects WHERE user_id = ? AND id = ?", (uid, pid)).fetchone():
+            log(c, uid, "project", {"name": name})
         c.execute("INSERT INTO projects VALUES (?,?,?,?,?) ON CONFLICT(user_id, id) DO UPDATE SET "
                   "name = excluded.name, data = excluded.data, updated = excluded.updated",
                   (pid, uid, name, json.dumps(data, ensure_ascii=False), time.time()))

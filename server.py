@@ -330,7 +330,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_file(os.path.join(APP, "admin.html"))
             if p == "/api/admin/overview":
                 u = self.need_admin()
-                return u and self.send_json(db.admin_overview())
+                return u and self.send_json(db.admin_dashboard())
+            if p == "/api/admin/user":
+                u = self.need_admin()
+                if not u:
+                    return
+                d = db.admin_user_detail(re.sub(r"[^\w\-]", "", q.get("id", [""])[0]))
+                return self.send_json(d) if d else self.send_json({"error": "Utilisateur introuvable."}, 404)
+            if p == "/api/admin/events":
+                u = self.need_admin()
+                return u and self.send_json(db.admin_events(min(1000, int(q.get("limit", ["300"])[0] or 300)), q.get("type", [""])[0] or None))
+            if p == "/api/admin/settings":
+                u = self.need_admin()
+                return u and self.send_json(db.get_settings())
             if p.startswith("/app/"):
                 f = os.path.normpath(os.path.join(APP, p[5:]))
                 return self.send_file(f) if f.startswith(APP) else self.send_error(403)
@@ -488,11 +500,28 @@ class Handler(BaseHTTPRequestHandler):
                 u = self.need_admin()
                 if not u:
                     return
+                uid = re.sub(r"[^\w\-]", "", q.get("id", [""])[0])
+                act = q.get("action", [""])[0]
                 try:
-                    db.admin_update(re.sub(r"[^\w\-]", "", q.get("id", [""])[0]), body, u["id"])
+                    if act == "delete":
+                        db.admin_delete_user(uid, u["id"])
+                        return self.send_json({"ok": True})
+                    if act == "reset":
+                        return self.send_json({"ok": True, "password": db.admin_reset_password(uid, u["id"])})
+                    db.admin_update(uid, body, u["id"])
                 except db.AuthError as e:
                     return self.send_json({"error": str(e)}, 400)
                 return self.send_json({"ok": True})
+            if p == "/api/admin/settings":
+                body = json.loads(self.read_body() or b"{}")
+                u = self.need_admin()
+                if not u:
+                    return
+                try:
+                    db.set_settings(body, u["id"])
+                except db.AuthError as e:
+                    return self.send_json({"error": str(e)}, 400)
+                return self.send_json(db.get_settings())
             if p == "/api/open":
                 what = q.get("what", ["exports"])[0]
                 target = {"exports": EXP, "sfx": SFX, "library": LIB}.get(what, EXP)
