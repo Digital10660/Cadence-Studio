@@ -178,7 +178,31 @@ function tplQuote(g, ev, t, b, pal, a) {
   lines.forEach((ln, li) => { let x = a.x + a.w / 2 - ln.w / 2; const y = top + lh * (li + .5); for (const it of ln.it) { riseWord(g, it.s, x + it.m / 2, y, it.f, it.isK ? pal.key : pal.ink, reveal(t, it.w)); x += it.m + gap; } });
 }
 
-const TPL = { giant: tplGiant, stack: tplStack, number: tplNumber, icon: tplIcon, quote: tplQuote };
+/* white checklist card: the keyword is the title, the other strong words tick in one by one as they are spoken */
+const STOPL = /^(le|la|les|un|une|des|du|de|et|ou|à|au|aux|en|dans|sur|pour|avec|sans|ce|cette|ces|qui|que|est|sont|pas|plus|très|mais|donc|car|si|comme|alors|aussi|the|and|for|with|you|your|that|this|are|was)$/i;
+function tplList(g, ev, t, b, pal, a) {
+  const k = Math.max(0, ev.key), kw = ev.words[k];
+  const items = ev.words.filter((w, i) => i !== k && !STOPL.test(disp(w)) && disp(w).length > 2).slice(0, 3);
+  const cw = a.w * .62, ch = a.h * .36, cx = a.x + a.w / 2, cy = a.y + a.h * .47, x0 = cx - cw / 2, y0 = cy - ch / 2;
+  const ip = eBack(P(t, ev.s, ev.s + .45), 1.3); if (ip <= 0) return;
+  withT(g, cx, cy, .82 + .18 * ip, -.03 * (1 - ip), () => {
+    g.save(); g.globalAlpha = clamp(ip * 2); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 60; g.shadowOffsetY = 24; rr(g, x0, y0, cw, ch, 34); g.fillStyle = '#FFFFFF'; g.fill(); g.restore();
+    g.save(); rr(g, x0, y0, cw, ch, 34); g.clip(); g.globalAlpha = .1; g.fillStyle = b.primary; g.beginPath(); g.arc(x0 + cw * .95, y0 + ch * 1.02, cw * .55, 0, 7); g.fill(); g.restore();
+    const title = disp(kw).charAt(0).toUpperCase() + disp(kw).slice(1);
+    const tf = F(b, 'display', 800, 0, false, -.03); tf.size = fitSize(title, tf, cw * .8, ch * .2, 40);
+    text(g, title, x0 + cw * .1, y0 + ch * .2, tf, { color: b.primary, align: 'left', alpha: clamp(ip * 2) });
+    const lf = F(b, 'font', 500, Math.min(54, tf.size * .62), false, -.01), lh = lf.size * 1.65;
+    items.forEach((w, i) => {
+      const p = eOut(P(t, w.s - .15, w.s + .25)); if (p <= 0) return;
+      const y = y0 + ch * .2 + tf.size * .9 + lh * (i + .6), x = x0 + cw * .1;
+      g.save(); g.globalAlpha = p; g.fillStyle = b.primary; g.beginPath(); g.arc(x + lf.size * .4, y, lf.size * .4 * eBack(p, 2), 0, 7); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = lf.size * .11; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x + lf.size * .22, y); g.lineTo(x + lf.size * .36, y + lf.size * .14); g.lineTo(x + lf.size * .6, y - lf.size * .14); g.stroke(); g.restore();
+      text(g, disp(w).charAt(0).toUpperCase() + disp(w).slice(1), x + lf.size * 1.15 + (1 - p) * 30, y, lf, { color: '#1A1A22', align: 'left', alpha: p });
+    });
+  });
+}
+
+const TPL = { giant: tplGiant, stack: tplStack, number: tplNumber, icon: tplIcon, quote: tplQuote, list: tplList };
 
 /** Draw a full scene (background + template). */
 export function drawScene(g, ev, t, b, a = { x: 0, y: 0, w: W, h: H }, withBg = true) {

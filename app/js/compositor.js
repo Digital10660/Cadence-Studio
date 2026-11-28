@@ -6,6 +6,7 @@ import { drawScene, drawBg, drawEnd, badge } from './scenes.js';
 import { cutPerson, segReady, headTop } from './seg.js';
 import { gradeCtx, lookParams, isNeutral, lutCached } from './grade.js';
 const HEAD = new Map();
+let WIPE_COL = '#7C3AED';
 export const resetHeads = () => HEAD.clear();
 
 /* blurred, darkened footage — background for full-screen cards (like the references) */
@@ -71,6 +72,12 @@ function compositeLayer(g, src, ev, t, tin = .32, tout = .26) {
     const q = eExpo(pin);
     if (ev.trans === 'slide') { g.translate(0, H * (1 - q)); g.drawImage(src, 0, 0); }
     else if (ev.trans === 'circle') { g.beginPath(); g.arc(W / 2, H * .6, Math.hypot(W, H) * eInOut(pin), 0, 7); g.clip(); g.drawImage(src, 0, 0); }
+    else if (ev.trans === 'wipe') { // diagonal colour band sweeps across and reveals the layer
+      const x = (W + 900) * eInOut(pin) - 450;
+      g.save(); g.beginPath(); g.moveTo(-400, 0); g.lineTo(x, 0); g.lineTo(x - 450, H); g.lineTo(-400, H); g.closePath(); g.clip(); g.drawImage(src, 0, 0); g.restore();
+      const band = g.createLinearGradient(x - 500, 0, x + 120, 0); band.addColorStop(0, 'rgba(0,0,0,0)'); band.addColorStop(.55, ev.col || WIPE_COL); band.addColorStop(1, '#FFFFFF');
+      g.save(); g.globalAlpha = .92 * Math.sin(Math.PI * clamp(pin)); g.fillStyle = band; g.beginPath(); g.moveTo(x - 260, 0); g.lineTo(x + 140, 0); g.lineTo(x - 310, H); g.lineTo(x - 710, H); g.closePath(); g.fill(); g.restore();
+    }
     else if (ev.trans === 'whip') { g.translate(W * (1 - q), 0); if (q < .95) g.filter = `blur(${((1 - q) * 22).toFixed(1)}px)`; g.drawImage(src, 0, 0); }
     else { const s = lerp(1.2, 1, q); g.globalAlpha = clamp(pin * 2.2); if (q < .97) g.filter = `blur(${((1 - q) * 18).toFixed(1)}px)`; g.translate(W / 2, H / 2); g.scale(s, s); g.translate(-W / 2, -H / 2); g.drawImage(src, 0, 0); }
   } else g.drawImage(src, 0, 0);
@@ -97,7 +104,7 @@ export function sourceTimes(R, t) {
  */
 export function drawFrame(g, t, R) {
   const { plan, settings: S, brand: b, srcs } = R;
-  const evs = plan.events, layout = S.layout;
+  const evs = plan.events, layout = S.layout; WIPE_COL = b.primary;
   const fx = S.frame?.x ?? .5, fy = S.frame?.y ?? .4, fz = S.frame?.z ?? 1;
   const main = srcs.main?.ok ? srcs.main.el : null;
   const st = R.style || resolveStyle(S.capStyle, S.typo || {});
@@ -208,6 +215,27 @@ export function drawFrame(g, t, R) {
     g.save(); g.globalAlpha = 1 - q;
     badge(g, ic.icon, W * .76 + Math.sin(t * 2.2) * 6, cy + Math.cos(t * 1.8) * 8, 74, '#FFFFFF', b.primary, p, -.6);
     sparkle(g, W * .76 - 92, cy - 70, 16, '#fff', eOut(P(t, ic.s + .1, ic.s + .4)), t * 1.5);
+    g.restore();
+  }
+
+  /* ---------- giant outlined word scrolling at the bottom ---------- */
+  const mq = active(evs, 'marquee', t);
+  if (mq && !hideCaps) {
+    const p = Math.min(eOut(P(t, mq.s, mq.s + .3)), 1 - eIn(P(t, mq.e - .3, mq.e)));
+    const f = { fam: b.display, w: 900, it: false, size: 230, ls: -.02 }, s = (mq.text + ' · ').repeat(4), off = ((t - mq.s) * 260) % 2600;
+    g.save(); g.globalAlpha = .55 * p; g.font = `900 230px "${b.display}"`; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = '#FFFFFF';
+    g.strokeText(s, -off, H * .9); g.restore();
+  }
+  /* ---------- light leaks ---------- */
+  const lk = active(evs, 'leak', t);
+  if (lk) {
+    const q = Math.sin(Math.PI * clamp((t - lk.s) / (lk.e - lk.s)));
+    const side = lk.n % 2 ? W * 1.05 : -W * .05, cy = H * (.25 + .4 * ((lk.n * 37) % 10) / 10);
+    g.save(); g.globalCompositeOperation = 'screen';
+    for (const [r, col, a2] of [[W * 1.2, '255,90,30', .95], [W * .7, '255,170,60', .7], [W * 1.7, '200,30,30', .45]]) {
+      const gr = g.createRadialGradient(side, cy, 0, side, cy, r); gr.addColorStop(0, `rgba(${col},${(a2 * q).toFixed(3)})`); gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    }
     g.restore();
   }
 

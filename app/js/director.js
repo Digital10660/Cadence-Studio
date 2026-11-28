@@ -85,7 +85,7 @@ export function makePlan(project) {
   const events = [], sfx = [], zooms = [];
   const add = (k, t, gain = 1) => { if (S.sfx !== false && t >= 0) sfx.push({ k, t, g: gain }); };
   const busy = []; const isBusy = (a, b) => busy.some(([x, y]) => a < y && b > x);
-  const TRANS = ['zoom', 'slide', 'circle', 'whip'];
+  const TRANS = S.wipes !== false ? ['zoom', 'wipe', 'circle', 'whip', 'slide'] : ['zoom', 'slide', 'circle', 'whip'];
 
   /* ---- motion cards (or editorial "card mode") ---- */
   const spacing = [12, 7, 4.5][m] * (layout === 'broll' ? 1.8 : 1);
@@ -210,6 +210,24 @@ export function makePlan(project) {
     }
   }
 
+  /* ---- light leaks: warm flash of light on some new sentences (like dark creator edits) ---- */
+  if (S.leaks && layout !== 'motion') {
+    let last = -99;
+    groups.forEach((g, i) => {
+      const prev = groups[i - 1]; const sentence = prev && (/[.!?]$/.test(prev.text) || g.s - prev.e > .45);
+      if (!sentence || g.s - last < [9, 6, 4][m] || isBusy(g.s - .3, g.s + .3)) return;
+      events.push({ type: 'leak', s: g.s - .18, e: g.s + .42, n: i }); last = g.s; add('whoosh', g.s - .2, .35);
+    });
+  }
+  /* ---- giant outlined word scrolling across the bottom on the strongest phrases ---- */
+  if (S.marquee && layout !== 'motion') {
+    let last = -99;
+    [...groups].filter(g => g.key >= 0 && g.strength >= 3.5).sort((a, b) => a.s - b.s).forEach(g => {
+      if (g.s - last < 8 || isBusy(g.s, g.end)) return;
+      events.push({ type: 'marquee', s: g.s, e: g.end + .4, text: cleanWord(g.words[g.key].w, '').toUpperCase() }); last = g.s;
+    });
+  }
+
   /* ---- end card ---- */
   let total = dur;
   if (S.endCard) { events.push({ type: 'end', s: dur, e: dur + 2.6 }); add('whoosh', dur - .05, .8); add('ding', dur + .45, .5); total = dur + 2.6; }
@@ -223,6 +241,8 @@ function pickTemplate(words, key, n, R) {
   if (/\d/.test(txt) && /\d{2,}|%|€|\$|fcfa|\d+\s*(k|m)\b/i.test(txt)) return 'number';
   const kw = key >= 0 ? words[key] : null;
   if (kw && iconFor(norm(kw.w)) && n % 2 === 0) return 'icon';
+  const content = words.filter(w => !STOP.has(norm(w.w)) && norm(w.w).length > 2);
+  if (content.length >= 2 && n % 3 === 1) return 'list';
   if (words.length >= 6) return n % 2 ? 'quote' : 'stack';
   if (words.length <= 3) return 'giant';
   return ['giant', 'stack', 'giant', 'quote'][Math.floor(R() * 4)];

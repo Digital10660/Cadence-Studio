@@ -155,13 +155,34 @@ Object.assign(PRESETS, {
     small: R_('Lilita One', 400, false, 'upper', 80), key: R_('Lilita One', 400, false, 'upper', 104, { color: '#FFE14D', fx: 'none' }),
     line: { size: 88, w: 400, keyScale: 1.15, stroke: 14, active: true, activeScale: 1.1 }, comps: { line: 1 }, ghost: false, density: [14, 3] },
 });
+Object.assign(PRESETS, {
+  ember: { label: 'Braise', hint: 'Mot-clé orange lumineux + point, mots qui apparaissent dans le flou',
+    small: R_('Inter', 800, false, 'lower', 78), key: R_('Inter', 900, false, 'lower', 122, { color: '#FF6A1A', fx: 'glow' }),
+    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5, stair: 2 }, ghost: true, blurIn: true, dot: true, density: [20, 4] },
+  emberscript: { label: 'Braise script', hint: 'Petite ligne blanche + mot-clé italique orange qui brille',
+    small: R_('Inter', 800, false, 'lower', 78), key: R_('Instrument Serif', 400, true, 'as', 150, { color: '#FF7A2E', fx: 'glow' }),
+    line: { size: 70, w: 800, keyScale: 1.3 }, comps: { stack: 5 }, ghost: false, blurIn: true, density: [20, 4] },
+  emberframe: { label: 'Braise cadre', hint: 'Phrase dans un cadre fin qui se dessine, mot-clé orange',
+    small: R_('Inter', 800, false, 'lower', 74), key: R_('Inter', 900, false, 'lower', 108, { color: '#FF6A1A', fx: 'glow' }),
+    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5 }, ghost: false, blurIn: true, frame: true, density: [18, 4] },
+  emberwhite: { label: 'Braise blanc', hint: 'Mot-clé blanc géant, point orange',
+    small: R_('Inter', 800, false, 'lower', 78), key: R_('Inter', 900, false, 'lower', 128, { color: 'white', fx: 'none' }),
+    line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5, stair: 2 }, ghost: true, blurIn: true, dot: true, dotColor: '#FF6A1A', density: [20, 4] },
+  lavande: { label: 'Lavande', hint: 'Texte fin élégant, mot-clé violet, barre de progression',
+    small: R_('Montserrat', 500, false, 'as', 62), key: R_('Montserrat', 700, false, 'as', 96, { color: '#9B6BFF', fx: 'gradient' }),
+    line: { size: 56, w: 500, keyScale: 1.2 }, comps: { stack: 5 }, ghost: false, blurIn: true, slider: true, density: [22, 4] },
+  lavandeline: { label: 'Lavande ligne', hint: 'Une ligne propre, le mot-clé passe en violet',
+    small: R_('Montserrat', 500, false, 'as', 54), key: R_('Montserrat', 700, false, 'as', 62, { color: '#9B6BFF', fx: 'none' }),
+    line: { size: 54, w: 500, keyScale: 1.1 }, comps: { line: 1 }, ghost: true, density: [26, 5] },
+});
+for (const k of ['ember', 'emberscript', 'emberframe', 'emberwhite', 'lavande', 'lavandeline']) PRESETS[k].cat = 'Motion pro';
 for (const k of ['akira', 'redscript', 'neonpink', 'blueimpact', 'greenglow', 'serifscript', 'orangescript', 'duoblue', 'magenta', 'redwhite', 'yellowred', 'goldserif', 'cyber', 'cartoon']) PRESETS[k].cat = 'Tendance';
 export const PRESET_FONTS = [...new Set(Object.values(PRESETS).flatMap(p => [p.small.family, p.key.family]).filter(Boolean))];
 const CAT = { neon: 'Créateurs', lime: 'Créateurs', violet: 'Créateurs', createur: 'Créateurs', podcast: 'Créateurs', hormozi: 'Créateurs', impact: 'Créateurs',
   editorial: 'Éditorial', serif: 'Éditorial', mixserif: 'Éditorial', softline: 'Éditorial',
   highlight: 'Blocs', redbox: 'Blocs', bluebox: 'Blocs', banner: 'Blocs', minimal: 'Minimal', smallcenter: 'Minimal', karaoke: 'Minimal' };
 for (const [k, c] of Object.entries(CAT)) PRESETS[k].cat = c;
-export const PRESET_CATS = ['Tendance', 'Créateurs', 'Éditorial', 'Blocs', 'Minimal'];
+export const PRESET_CATS = ['Motion pro', 'Tendance', 'Créateurs', 'Éditorial', 'Blocs', 'Minimal'];
 /* legacy ids from v1 projects */
 const ALIAS = { serifmix: 'serif', neonglow: 'neon' };
 
@@ -425,7 +446,12 @@ export function drawCaption(g, group, t, st, b, opts = {}) {
         col = onColor(colorOf(st.key.box || 'primary', b)); fx = 'none';
       }
       if (it.count) { drawCount(g, it, t, t0, col, fx, b, A0); }
+      else if (st.blurIn) {
+        const q = P(t, t0, t0 + .32), e = eOut(q), up = t < t0;
+        withT(g, it.x + it.w / 2, it.y, 1.12 - .12 * e, 0, () => fxText(g, it.s, it.x, it.y, it.f, col, fx, b, A0 * (up ? .3 : Math.max(.3, clamp(q * 2.5))), up ? 16 : (1 - e) * 22, 1 - P(t, t0 + .3, t0 + 1)));
+      }
       else letters(g, it, t, t0, col, fx, b, A0);
+      if (st.dot && t >= t0 + .12) { const dp = eBack(P(t, t0 + .12, t0 + .4), 2.4), df = { ...it.f, it: false }; withT(g, it.x + it.w + it.f.size * .1, it.y, Math.max(.01, dp), 0, () => fxText(g, '.', it.x + it.w + it.f.size * .04, it.y, df, colorOf(st.dotColor || st.key.color, b), 'glow', b, A0 * clamp(dp), 0)); }
       if (fx === 'underline' || (st.key.fx === 'underline')) underline(g, it, P(t, ws + .25, ws + .7), keyCol(b));
       if (neg && it.role === 'key' && st.key.fx !== 'box') strike(g, it, P(t, ws + .3, ws + .6));
       continue;
@@ -434,9 +460,32 @@ export function drawCaption(g, group, t, st, b, opts = {}) {
     const ghost = st.ghost ? .3 : 0, p = P(t, ws - .08, ws + .26);
     if (p <= 0 && !ghost) continue;
     const alpha = A0 * Math.max(ghost, clamp(p * 2)), e = eExpo(p);
+    if (st.blurIn) { fxText(g, it.s, it.x, it.y, it.f, colorOf(st.small.color || 'white', b), st.small.fx || 'none', b, alpha, (1 - eOut(p)) * 18); continue; }
     fxText(g, it.s, it.x, it.y + (1 - e) * it.f.size * .4 * (ghost ? 0 : 1), it.f, colorOf(st.small.color || 'white', b), st.small.fx || 'none', b, alpha, ghost ? 0 : (1 - eOut(p)) * 10);
   }
+  if ((st.frame || st.slider) && layer !== 'back') decorate(g, L.items, group, t, st, b, A0);
   g.restore();
+}
+/* thin outlined frame around the phrase, and/or a progress slider under it */
+function decorate(g, items, group, t, st, b, A) {
+  if (!items.length) return;
+  const x0 = Math.min(...items.map(i => i.x)), x1 = Math.max(...items.map(i => i.x + i.w));
+  const y0 = Math.min(...items.map(i => i.y - i.f.size * .55)), y1 = Math.max(...items.map(i => i.y + i.f.size * .55));
+  const p = eOut(P(t, group.s - .05, group.s + .35)); if (p <= 0) return;
+  const col = colorOf(st.key.color, b);
+  if (st.frame) {
+    const pad = 34, w = (x1 - x0) + pad * 2, h = (y1 - y0) + pad * 1.2, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    g.save(); g.globalAlpha = A * p * .9; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3;
+    const per = 2 * (w + h); g.setLineDash([per * p, per]); rr(g, cx - w / 2, cy - h / 2, w, h, 10); g.stroke(); g.restore();
+  }
+  if (st.slider) {
+    const y = y1 + 34, wid = Math.max(340, x1 - x0), sx = (x0 + x1) / 2 - wid / 2, prog = clamp((t - group.s) / Math.max(.3, group.end - group.s));
+    g.save(); g.globalAlpha = A * p; g.lineCap = 'round';
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 6; g.beginPath(); g.moveTo(sx, y); g.lineTo(sx + wid * p, y); g.stroke();
+    const kx = sx + wid * prog; const gr = g.createLinearGradient(sx, 0, kx, 0); gr.addColorStop(0, mixHex(col, '#FFFFFF', .5)); gr.addColorStop(1, col);
+    g.strokeStyle = gr; g.lineWidth = 6; g.beginPath(); g.moveTo(sx, y); g.lineTo(kx, y); g.stroke();
+    g.fillStyle = '#FFFFFF'; g.shadowColor = rgba(col, .8); g.shadowBlur = 18; g.beginPath(); g.arc(kx, y, 13, 0, 7); g.fill(); g.restore();
+  }
 }
 
 function underline(g, it, p, color) {
