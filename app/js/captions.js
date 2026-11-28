@@ -267,7 +267,10 @@ const linesH = (lines, lh) => lines.reduce((a, ln) => a + Math.max(...ln.items.m
 function layoutBig(group, st, b, o) {
   const comp = group.comp, scale = o.scale || 1, side = group.side || 1;
   const k = group.key >= 0 ? group.key : group.words.reduce((bi, w, i, a) => cleanWord(w.w, '').length > cleanWord(a[bi].w, '').length ? i : bi, 0);
-  const ss = st.small.size * scale * st.smallScale * (comp === 'shoulder' ? 1.15 : 1);
+  // vary the hierarchy like the references: keyword on top sometimes, companion words not always tiny
+  const vr = (hash(String(group.id ?? group.s) + (group.text || '')) % 100) / 100;
+  const variant = comp === 'stack' || comp === 'stair' ? (vr < .34 ? 'keyTop' : vr < .64 ? 'bigPair' : 'classic') : 'classic';
+  const ss = st.small.size * scale * st.smallScale * (comp === 'shoulder' ? 1.15 : 1) * (variant === 'bigPair' ? 1.75 : variant === 'keyTop' ? 1.3 : 1);
   const pre = group.words.slice(0, k).map((w, j) => mkItem(w, j, 'small', st, b, ss));
   const post = group.words.slice(k + 1).map((w, j) => mkItem(w, k + 1 + j, 'small', st, b, ss));
   const gap = ss * .3, lh = 1.12;
@@ -328,8 +331,18 @@ function layoutBig(group, st, b, o) {
     placeLines(L, x, H * (fy + .1) - tot / 2, left ? 'left' : 'right', gap, 1.08);
     return { items, comp };
   }
+  /* keyword on top, the rest of the phrase below in a smaller (not tiny) size */
+  if (variant === 'keyTop' && (pre.length || post.length)) {
+    const rest = wrapLines([...pre, ...post], W * .8, gap), hT = ks * .9 + linesH(rest, .95);
+    let y = H * capY - hT / 2;
+    key.x = W / 2 - key.w / 2; key.y = y + ks * .46; y += ks * .86;
+    placeLines(rest, W / 2, y, 'center', gap, .95);
+    return { items, comp: 'stack' };
+  }
+  /* two strong lines that overlap slightly (tight leading) */
+  const tight = variant === 'bigPair' ? .86 : lh;
   /* stack / stair (chest height) */
-  const pl = wrapLines(pre, W * .72, gap), ql = wrapLines(post, W * .72, gap);
+  const pl = wrapLines(pre, W * .82, gap), ql = wrapLines(post, W * .82, gap);
   const hTot = linesH(pl, lh) + ks * .98 + linesH(ql, lh);
   let y = H * capY - hTot / 2 - ss * .4;
   const kx = W / 2 - key.w / 2;
@@ -338,9 +351,10 @@ function layoutBig(group, st, b, o) {
     key.x = kx; key.y = y + ks * .49; y += ks * .98;
     placeLines(ql, kx + key.w - ks * .04, y, 'right', gap, lh);
   } else {
-    y = placeLines(pl, W / 2, y, 'center', gap, lh);
-    key.x = kx; key.y = y + ks * .49; y += ks * .98;
-    placeLines(ql, W / 2, y, 'center', gap, lh);
+    y = placeLines(pl, W / 2, y, 'center', gap, tight);
+    if (variant === 'bigPair') y -= ks * .12;
+    key.x = kx; key.y = y + ks * .49; y += ks * (variant === 'bigPair' ? .86 : .98);
+    placeLines(ql, W / 2, y, 'center', gap, tight);
   }
   return { items, comp: comp === 'stair' ? 'stair' : 'stack' };
 }
@@ -379,24 +393,24 @@ function studioText(g, s, x, y, f, color, alpha, blur, bloom) {
   const pad = fs * .9, cw = Math.min(SC.width, Math.ceil(tw + pad * 2)), ch = Math.min(SC.height, Math.ceil(fs * 2.6)), ox = pad, oy = ch / 2;
   sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, cw + 2, ch + 2);
   sg.font = font; sg.letterSpacing = ls; sg.textAlign = 'left'; sg.textBaseline = 'middle';
-  const white = color.toUpperCase() === '#FFFFFF', glowCol = white ? 'rgba(255,255,255,.35)' : rgba(color, .6);
-  const echo = 1.015 + .06 * bloom, cx = ox + tw / 2;
+  const white = color.toUpperCase() === '#FFFFFF', glowCol = white ? 'rgba(255,255,255,.35)' : rgba(color, .8);
+  const echo = 1.03 + .08 * bloom, cx = ox + tw / 2;
   // 1) echo copy, slightly bigger and blurred, behind
-  sg.save(); sg.globalAlpha = .32 + .25 * bloom; sg.filter = `blur(${(fs * (.03 + .05 * bloom)).toFixed(1)}px)`; sg.translate(cx, oy - fs * .035); sg.scale(echo, echo); sg.translate(-cx, -oy);
+  sg.save(); sg.globalAlpha = .5 + .3 * bloom; sg.filter = `blur(${(fs * (.045 + .06 * bloom)).toFixed(1)}px)`; sg.translate(cx, oy - fs * .035); sg.scale(echo, echo); sg.translate(-cx, -oy);
   sg.fillStyle = white ? '#FFFFFF' : mixHex(color, '#FFFFFF', .25); sg.fillText(s, ox, oy); sg.restore();
   // 2) tight, reduced drop shadow + 3) colour glow
-  sg.save(); sg.shadowColor = 'rgba(0,0,0,.75)'; sg.shadowBlur = fs * .07; sg.shadowOffsetY = fs * .055; sg.fillStyle = '#000'; sg.fillText(s, ox, oy); sg.restore();
-  sg.save(); sg.shadowColor = glowCol; sg.shadowBlur = fs * (.22 + .3 * bloom); sg.fillStyle = color; sg.fillText(s, ox, oy); sg.restore();
+  sg.save(); sg.shadowColor = 'rgba(0,0,0,.85)'; sg.shadowBlur = fs * .06; sg.shadowOffsetY = fs * .06; sg.fillStyle = '#000'; sg.fillText(s, ox, oy); sg.restore();
+  sg.save(); sg.shadowColor = glowCol; sg.shadowBlur = fs * (.32 + .4 * bloom); sg.fillStyle = color; sg.fillText(s, ox, oy); sg.fillText(s, ox, oy); sg.restore();
   // 4) gradient fill: light top, full colour middle, deeper bottom
   const gr = sg.createLinearGradient(0, oy - fs * .45, 0, oy + fs * .42);
-  gr.addColorStop(0, mixHex(color, '#FFFFFF', white ? 0 : .5)); gr.addColorStop(.5, color); gr.addColorStop(1, mixHex(color, '#000000', white ? .22 : .28));
+  gr.addColorStop(0, mixHex(color, '#FFFFFF', white ? 0 : .6)); gr.addColorStop(.45, mixHex(color, '#FFFFFF', white ? 0 : .12)); gr.addColorStop(1, mixHex(color, '#000000', white ? .22 : .28));
   sg.fillStyle = gr; sg.fillText(s, ox, oy);
   // 5) gloss on the upper half + 6) flash sweeping across the letters during the reveal (kept inside the glyphs)
   sg.save(); sg.globalCompositeOperation = 'source-atop';
   const gl = sg.createLinearGradient(0, oy - fs * .5, 0, oy); gl.addColorStop(0, 'rgba(255,255,255,.38)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); sg.fillStyle = gl; sg.fillRect(0, 0, cw, oy);
   if (bloom > .02) {
     const px = ox - fs + (tw + fs * 2) * (1 - bloom), band = sg.createLinearGradient(px - fs * .6, 0, px + fs * .6, 0);
-    band.addColorStop(0, 'rgba(255,255,255,0)'); band.addColorStop(.5, `rgba(255,255,255,${(.85 * Math.sin(Math.PI * bloom)).toFixed(3)})`); band.addColorStop(1, 'rgba(255,255,255,0)');
+    band.addColorStop(0, 'rgba(255,255,255,0)'); band.addColorStop(.5, `rgba(255,255,255,${(.95 * Math.sin(Math.PI * bloom)).toFixed(3)})`); band.addColorStop(1, 'rgba(255,255,255,0)');
     sg.setTransform(1, 0, -.35, 1, oy * .35, 0); sg.fillStyle = band; sg.fillRect(0, 0, cw + fs, ch);
   }
   sg.restore();
@@ -404,7 +418,8 @@ function studioText(g, s, x, y, f, color, alpha, blur, bloom) {
   g.drawImage(SC, 0, 0, cw, ch, x - ox, y - oy, cw, ch); g.restore();
 }
 function fxText(g, s, x, y, f, color, fx, b, alpha, blur, bloom = 0, extra = {}) {
-  if (fx === 'studio') return studioText(g, s, x, y, f, color === 'white' ? '#FFFFFF' : color, alpha, blur, clamp(bloom));
+  const colored = typeof color === 'string' && color[0] === '#' && lum(color) < .9 && lum(color) > .06;
+  if (fx === 'studio' || (colored && !extra.flat && ['none', 'glow', 'neon', 'gradient'].includes(fx || 'none'))) return studioText(g, s, x, y, f, color === 'white' ? '#FFFFFF' : color, alpha, blur, clamp(bloom));
   const o = { color, alpha, blur, align: 'left', ...extra };
   if (fx === 'glow' || fx === 'neon') o.glow = { color: rgba(color === '#FFFFFF' ? keyCol(b) : color, .7), blur: f.size * (.16 + bloom * .34) };
   if (fx === 'gradient' || fx === 'neon') o.gradient = [mixHex(color, '#FFFFFF', .55), color];

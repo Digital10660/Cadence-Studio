@@ -116,7 +116,7 @@ export function makePlan(project) {
       const gs = [g]; const nx = groups[g.gi + 1];
       if (nx && nx.s - g.e < .4 && g.e - g.s < 1.3 && !chosen.includes(nx)) gs.push(nx);
       const s = gs[0].s - .1, e = Math.min(gs[gs.length - 1].e + .15, s + 3.4);
-      const editorial = layout === 'card' && (n % 3 !== 2);
+      const editorial = (layout === 'card' && (n % 3 !== 2)) || (S.ytCard && layout === 'full' && n % 2 === 0);
       const ev = cardEvent(editorial ? 'cardmode' : 'card', gs, s, e, n, S, R, TRANS[(n + 1) % TRANS.length]);
       events.push(ev); busy.push([s - .4, e + .4]);
       if (m >= 2 && !editorial) add('riser', s - .9, .45);

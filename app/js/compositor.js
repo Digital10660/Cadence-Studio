@@ -196,13 +196,27 @@ export function drawFrame(g, t, R) {
     if (p > 0) {
       og2.clearRect(0, 0, W, H); drawBg(og2, 'light', t, b, { x: 0, y: 0, w: W, h: H }, cm.n * 7 + 1);
       g.save(); g.globalAlpha = clamp(p * 3); g.drawImage(OFF2, 0, 0); g.restore();
-      const T = { x: 70, y: 140, w: W - 140, h: 1020, r: 46 };
+      const yt = !!S.ytCard, T = yt ? { x: 90, y: 260, w: W - 180, h: 900, r: 30 } : { x: 70, y: 140, w: W - 140, h: 1020, r: 46 };
+      if (yt) { // channel header above the card, like a YouTube / social post
+        const hp = eOut(P(t, cm.s + .15, cm.s + .5)) * (1 - pout);
+        if (hp > 0) {
+          const ax = T.x + 46, ay = T.y - 70, name = (S.handle || b.name || 'Ma chaîne').replace(/^@?/, '');
+          g.save(); g.globalAlpha = hp;
+          g.save(); g.beginPath(); g.arc(ax, ay, 44, 0, 7); g.fillStyle = b.primary; g.fill(); g.clip();
+          if (R.logo) { const s2 = 76 / Math.max(R.logo.width, R.logo.height); g.fillStyle = '#fff'; g.fillRect(ax - 44, ay - 44, 88, 88); g.drawImage(R.logo, ax - R.logo.width * s2 / 2, ay - R.logo.height * s2 / 2, R.logo.width * s2, R.logo.height * s2); }
+          else text(g, name[0].toUpperCase(), ax, ay + 2, { fam: b.display, w: 800, size: 46, ls: 0 }, { color: onColor(b.primary) });
+          g.restore();
+          text(g, name, ax + 66 + (1 - hp) * 20, ay - 12, { fam: b.display, w: 800, size: 44, ls: -.02 }, { color: b.ink || '#111', align: 'left' });
+          text(g, 'Vidéo · à l’instant', ax + 66 + (1 - hp) * 20, ay + 32, { fam: b.font, w: 500, size: 30, ls: 0 }, { color: rgba(b.ink || '#111', .55), align: 'left' });
+          g.restore();
+        }
+      }
       const x = lerp(0, T.x, p), y = lerp(0, T.y, p), w = lerp(W, T.w, p), h = lerp(H, T.h, p), r = lerp(0, T.r, p);
       if (main) {
         g.save(); g.shadowColor = `rgba(0,0,0,${(.35 * p).toFixed(2)})`; g.shadowBlur = 60 * p; g.shadowOffsetY = 24 * p; rr(g, x, y, w, h, r); g.fillStyle = '#000'; g.fill(); g.restore();
         g.save(); rr(g, x, y, w, h, r); g.clip(); cover(g, main, x, y, w, h, fx, fy, fz * lerp(zoomAt(plan.zooms, t), 1.04, p)); g.restore();
       }
-      if (p > .35) { g.save(); g.globalAlpha = clamp((p - .35) / .5); drawScene(g, { ...cm, bg: 'light' }, t, b, { x: 50, y: 1190, w: W - 100, h: 620 }, false); g.restore(); }
+      if (p > .35) { g.save(); g.globalAlpha = clamp((p - .35) / .5); drawScene(g, { ...cm, bg: 'light' }, t, b, yt ? { x: 50, y: 1200, w: W - 100, h: 600 } : { x: 50, y: 1190, w: W - 100, h: 620 }, false); g.restore(); }
       hideCaps = hideCaps || p > .2;
     }
   }
