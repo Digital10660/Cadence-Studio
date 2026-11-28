@@ -413,18 +413,18 @@ function studioText(g, s, x, y, f, color, alpha, blur, bloom) {
   const white = color.toUpperCase() === '#FFFFFF', glowCol = white ? 'rgba(255,255,255,.35)' : rgba(color, .6);
   const echo = 1.03 + .08 * bloom, cx = ox + tw / 2;
   // 1) echo copy, slightly bigger and blurred, behind
-  sg.save(); sg.globalAlpha = white ? .45 * bloom : .3 + .35 * bloom; sg.filter = `blur(${(fs * (.045 + .06 * bloom)).toFixed(1)}px)`; sg.translate(cx, oy - fs * .035); sg.scale(echo, echo); sg.translate(-cx, -oy);
+  sg.save(); sg.globalAlpha = .5 * bloom; sg.filter = `blur(${(fs * (.045 + .06 * bloom)).toFixed(1)}px)`; sg.translate(cx, oy - fs * .035); sg.scale(echo, echo); sg.translate(-cx, -oy);
   sg.fillStyle = white ? '#FFFFFF' : hotOf(color, .1); sg.fillText(s, ox, oy); sg.restore();
   // 2) tight, reduced drop shadow + 3) colour glow
-  sg.save(); sg.shadowColor = 'rgba(0,0,0,.8)'; sg.shadowBlur = fs * (white ? .12 : .06); sg.shadowOffsetY = fs * (white ? .04 : .06); sg.fillStyle = '#000'; sg.fillText(s, ox, oy); sg.restore();
-  if (!white) { sg.save(); sg.shadowColor = glowCol; sg.shadowBlur = fs * (.16 + .3 * bloom); sg.fillStyle = color; sg.fillText(s, ox, oy); sg.fillText(s, ox, oy); sg.restore(); }
+  sg.save(); sg.shadowColor = 'rgba(0,0,0,.8)'; sg.shadowBlur = fs * .1; sg.shadowOffsetY = fs * .045; sg.fillStyle = '#000'; sg.fillText(s, ox, oy); sg.restore();
+  if (!white && bloom > .05) { sg.save(); sg.globalAlpha = .55 * bloom; sg.shadowColor = glowCol; sg.shadowBlur = fs * .14 * bloom; sg.fillStyle = color; sg.fillText(s, ox, oy); sg.restore(); }
   // 4) gradient fill: light top, full colour middle, deeper bottom
   const gr = sg.createLinearGradient(0, oy - fs * .45, 0, oy + fs * .42);
-  gr.addColorStop(0, white ? '#FFFFFF' : hotOf(color, .2)); gr.addColorStop(.45, white ? '#FFFFFF' : hotOf(color, .06)); gr.addColorStop(1, mixHex(color, '#000000', white ? .22 : .28));
+  gr.addColorStop(0, white ? '#FFFFFF' : hotOf(color, .1)); gr.addColorStop(.45, color); gr.addColorStop(1, mixHex(color, '#000000', white ? .12 : .16));
   sg.fillStyle = gr; sg.fillText(s, ox, oy);
   // 5) gloss on the upper half + 6) flash sweeping across the letters during the reveal (kept inside the glyphs)
   sg.save(); sg.globalCompositeOperation = 'source-atop';
-  const hot = white ? '#FFFFFF' : hotOf(color, .24), gl = sg.createLinearGradient(0, oy - fs * .5, 0, oy); gl.addColorStop(0, tintA(hot, white ? .3 : .45)); gl.addColorStop(1, tintA(hot, 0)); sg.fillStyle = gl; sg.fillRect(0, 0, cw, oy);
+  const hot = white ? '#FFFFFF' : hotOf(color, .18), gl = sg.createLinearGradient(0, oy - fs * .5, 0, oy); gl.addColorStop(0, tintA(hot, white ? .2 : .25)); gl.addColorStop(1, tintA(hot, 0)); sg.fillStyle = gl; sg.fillRect(0, 0, cw, oy);
   if (bloom > .02) {
     const px = ox - fs + (tw + fs * 2) * (1 - bloom), band = sg.createLinearGradient(px - fs * .6, 0, px + fs * .6, 0);
     band.addColorStop(0, tintA(hot, 0)); band.addColorStop(.5, tintA(hot, (.9 * Math.sin(Math.PI * bloom)).toFixed(3))); band.addColorStop(1, tintA(hot, 0));
