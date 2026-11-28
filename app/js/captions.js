@@ -426,11 +426,20 @@ function studioText(g, s, x, y, f, color, alpha, blur, bloom) {
   sg.save(); sg.globalCompositeOperation = 'source-atop';
   const hot = white ? '#FFFFFF' : hotOf(color, .18), gl = sg.createLinearGradient(0, oy - fs * .5, 0, oy); gl.addColorStop(0, tintA(hot, white ? .2 : .25)); gl.addColorStop(1, tintA(hot, 0)); sg.fillStyle = gl; sg.fillRect(0, 0, cw, oy);
   if (bloom > .02) {
+    // arrival flash: the whole word lights up white-gold, then settles into its colour
+    const fl = Math.pow(bloom, 1.6);
+    const fg = sg.createLinearGradient(0, oy - fs * .5, 0, oy + fs * .5);
+    fg.addColorStop(0, `rgba(255,246,222,${(.95 * fl).toFixed(3)})`); fg.addColorStop(.55, `rgba(255,212,128,${(.85 * fl).toFixed(3)})`); fg.addColorStop(1, `rgba(238,168,70,${(.7 * fl).toFixed(3)})`);
+    sg.fillStyle = fg; sg.fillRect(0, 0, cw, ch);
+    // plus a gold light streak crossing the letters
     const px = ox - fs + (tw + fs * 2) * (1 - bloom), band = sg.createLinearGradient(px - fs * .6, 0, px + fs * .6, 0);
-    band.addColorStop(0, tintA(hot, 0)); band.addColorStop(.5, tintA(hot, (.9 * Math.sin(Math.PI * bloom)).toFixed(3))); band.addColorStop(1, tintA(hot, 0));
+    band.addColorStop(0, 'rgba(255,236,190,0)'); band.addColorStop(.5, `rgba(255,244,214,${(.9 * Math.sin(Math.PI * bloom)).toFixed(3)})`); band.addColorStop(1, 'rgba(255,236,190,0)');
     sg.setTransform(1, 0, -.35, 1, oy * .35, 0); sg.fillStyle = band; sg.fillRect(0, 0, cw + fs, ch);
   }
   sg.restore();
+  if (bloom > .02) { // warm gold halo only while the flash is on
+    sg.save(); sg.globalCompositeOperation = 'destination-over'; sg.globalAlpha = .7 * Math.pow(bloom, 1.6); sg.shadowColor = 'rgba(255,214,140,.9)'; sg.shadowBlur = fs * .3; sg.fillStyle = 'rgba(255,220,150,.6)'; sg.fillText(s, ox, oy); sg.restore();
+  }
   g.save(); g.globalAlpha *= alpha; if (blur > .4) g.filter = `blur(${blur.toFixed(1)}px)`;
   g.drawImage(SC, 0, 0, cw, ch, x - ox, y - oy, cw, ch); g.restore();
 }
@@ -517,7 +526,7 @@ export function drawCaption(g, group, t, st, b, opts = {}) {
       if (it.count) { drawCount(g, it, t, t0, col, fx, b, A0); }
       else if (st.blurIn) {
         const q = P(t, t0, t0 + .32), e = eOut(q), up = t < t0;
-        withT(g, it.x + it.w / 2, it.y, 1.12 - .12 * e, 0, () => fxText(g, it.s, it.x, it.y, it.f, col, fx, b, A0 * (up ? .3 : Math.max(.3, clamp(q * 2.5))), up ? 16 : (1 - e) * 22, 1 - P(t, t0 + .3, t0 + 1)));
+        withT(g, it.x + it.w / 2, it.y, 1.12 - .12 * e, 0, () => fxText(g, it.s, it.x, it.y, it.f, col, fx, b, A0 * (up ? .3 : Math.max(.3, clamp(q * 2.5))), up ? 16 : (1 - e) * 22, up ? 0 : 1 - P(t, t0 + .12, t0 + .7)));
       }
       else letters(g, it, t, t0, col, fx, b, A0);
       if (st.dot && t >= t0 + .12) { const dp = eBack(P(t, t0 + .12, t0 + .4), 2.4), df = { ...it.f, it: false }; withT(g, it.x + it.w + it.f.size * .1, it.y, Math.max(.01, dp), 0, () => fxText(g, '.', it.x + it.w + it.f.size * .04, it.y, df, colorOf(st.dotColor || st.key.color, b), 'glow', b, A0 * clamp(dp), 0)); }
