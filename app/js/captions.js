@@ -157,16 +157,16 @@ Object.assign(PRESETS, {
 });
 Object.assign(PRESETS, {
   ember: { label: 'Braise', hint: 'Mot-clé orange lumineux + point, mots qui apparaissent dans le flou',
-    small: R_('Inter', 800, false, 'lower', 78), key: R_('Inter', 900, false, 'lower', 122, { color: '#FF6A1A', fx: 'glow' }),
+    small: R_('Inter', 800, false, 'lower', 78, { fx: 'studio' }), key: R_('Inter', 900, false, 'lower', 122, { color: '#FF6A1A', fx: 'studio' }),
     line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5, stair: 2 }, ghost: true, blurIn: true, dot: true, density: [20, 4] },
   emberscript: { label: 'Braise script', hint: 'Petite ligne blanche + mot-clé italique orange qui brille',
-    small: R_('Inter', 800, false, 'lower', 78), key: R_('Instrument Serif', 400, true, 'as', 150, { color: '#FF7A2E', fx: 'glow' }),
+    small: R_('Inter', 800, false, 'lower', 78), key: R_('Instrument Serif', 400, true, 'as', 150, { color: '#FF7A2E', fx: 'studio' }),
     line: { size: 70, w: 800, keyScale: 1.3 }, comps: { stack: 5 }, ghost: false, blurIn: true, density: [20, 4] },
   emberframe: { label: 'Braise cadre', hint: 'Phrase dans un cadre fin qui se dessine, mot-clé orange',
-    small: R_('Inter', 800, false, 'lower', 74), key: R_('Inter', 900, false, 'lower', 108, { color: '#FF6A1A', fx: 'glow' }),
+    small: R_('Inter', 800, false, 'lower', 74), key: R_('Inter', 900, false, 'lower', 108, { color: '#FF6A1A', fx: 'studio' }),
     line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5 }, ghost: false, blurIn: true, frame: true, density: [18, 4] },
   emberwhite: { label: 'Braise blanc', hint: 'Mot-clé blanc géant, point orange',
-    small: R_('Inter', 800, false, 'lower', 78), key: R_('Inter', 900, false, 'lower', 128, { color: 'white', fx: 'none' }),
+    small: R_('Inter', 800, false, 'lower', 78), key: R_('Inter', 900, false, 'lower', 128, { color: 'white', fx: 'studio' }),
     line: { size: 70, w: 800, keyScale: 1.2 }, comps: { stack: 5, stair: 2 }, ghost: true, blurIn: true, dot: true, dotColor: '#FF6A1A', density: [20, 4] },
   lavande: { label: 'Lavande', hint: 'Texte fin élégant, mot-clé violet, barre de progression',
     small: R_('Montserrat', 500, false, 'as', 62), key: R_('Montserrat', 700, false, 'as', 96, { color: '#9B6BFF', fx: 'gradient' }),
@@ -369,7 +369,42 @@ function getLayout(group, st, b, o) {
 }
 
 /* ---------------------------------------------------------------- drawing */
+/* "Studio" look (After Effects stack): tight drop shadow + blurred echo copy ("double stroke")
+   + soft colour glow + vertical gradient fill + gloss + a light flash sweeping across on reveal */
+const SC = document.createElement('canvas'); SC.width = 1600; SC.height = 700; const sg = SC.getContext('2d');
+function studioText(g, s, x, y, f, color, alpha, blur, bloom) {
+  if (alpha <= .003 || !s) return;
+  const fs = f.size, font = `${f.it ? 'italic ' : ''}${f.w} ${fs}px "${f.fam}"`, ls = `${(f.ls ?? -.02) * fs}px`;
+  sg.font = font; sg.letterSpacing = ls; const tw = sg.measureText(s).width;
+  const pad = fs * .9, cw = Math.min(SC.width, Math.ceil(tw + pad * 2)), ch = Math.min(SC.height, Math.ceil(fs * 2.6)), ox = pad, oy = ch / 2;
+  sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, cw + 2, ch + 2);
+  sg.font = font; sg.letterSpacing = ls; sg.textAlign = 'left'; sg.textBaseline = 'middle';
+  const white = color.toUpperCase() === '#FFFFFF', glowCol = white ? 'rgba(255,255,255,.35)' : rgba(color, .6);
+  const echo = 1.015 + .06 * bloom, cx = ox + tw / 2;
+  // 1) echo copy, slightly bigger and blurred, behind
+  sg.save(); sg.globalAlpha = .32 + .25 * bloom; sg.filter = `blur(${(fs * (.03 + .05 * bloom)).toFixed(1)}px)`; sg.translate(cx, oy - fs * .035); sg.scale(echo, echo); sg.translate(-cx, -oy);
+  sg.fillStyle = white ? '#FFFFFF' : mixHex(color, '#FFFFFF', .25); sg.fillText(s, ox, oy); sg.restore();
+  // 2) tight, reduced drop shadow + 3) colour glow
+  sg.save(); sg.shadowColor = 'rgba(0,0,0,.75)'; sg.shadowBlur = fs * .07; sg.shadowOffsetY = fs * .055; sg.fillStyle = '#000'; sg.fillText(s, ox, oy); sg.restore();
+  sg.save(); sg.shadowColor = glowCol; sg.shadowBlur = fs * (.22 + .3 * bloom); sg.fillStyle = color; sg.fillText(s, ox, oy); sg.restore();
+  // 4) gradient fill: light top, full colour middle, deeper bottom
+  const gr = sg.createLinearGradient(0, oy - fs * .45, 0, oy + fs * .42);
+  gr.addColorStop(0, mixHex(color, '#FFFFFF', white ? 0 : .5)); gr.addColorStop(.5, color); gr.addColorStop(1, mixHex(color, '#000000', white ? .22 : .28));
+  sg.fillStyle = gr; sg.fillText(s, ox, oy);
+  // 5) gloss on the upper half + 6) flash sweeping across the letters during the reveal (kept inside the glyphs)
+  sg.save(); sg.globalCompositeOperation = 'source-atop';
+  const gl = sg.createLinearGradient(0, oy - fs * .5, 0, oy); gl.addColorStop(0, 'rgba(255,255,255,.38)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); sg.fillStyle = gl; sg.fillRect(0, 0, cw, oy);
+  if (bloom > .02) {
+    const px = ox - fs + (tw + fs * 2) * (1 - bloom), band = sg.createLinearGradient(px - fs * .6, 0, px + fs * .6, 0);
+    band.addColorStop(0, 'rgba(255,255,255,0)'); band.addColorStop(.5, `rgba(255,255,255,${(.85 * Math.sin(Math.PI * bloom)).toFixed(3)})`); band.addColorStop(1, 'rgba(255,255,255,0)');
+    sg.setTransform(1, 0, -.35, 1, oy * .35, 0); sg.fillStyle = band; sg.fillRect(0, 0, cw + fs, ch);
+  }
+  sg.restore();
+  g.save(); g.globalAlpha *= alpha; if (blur > .4) g.filter = `blur(${blur.toFixed(1)}px)`;
+  g.drawImage(SC, 0, 0, cw, ch, x - ox, y - oy, cw, ch); g.restore();
+}
 function fxText(g, s, x, y, f, color, fx, b, alpha, blur, bloom = 0, extra = {}) {
+  if (fx === 'studio') return studioText(g, s, x, y, f, color === 'white' ? '#FFFFFF' : color, alpha, blur, clamp(bloom));
   const o = { color, alpha, blur, align: 'left', ...extra };
   if (fx === 'glow' || fx === 'neon') o.glow = { color: rgba(color === '#FFFFFF' ? keyCol(b) : color, .7), blur: f.size * (.16 + bloom * .34) };
   if (fx === 'gradient' || fx === 'neon') o.gradient = [mixHex(color, '#FFFFFF', .55), color];

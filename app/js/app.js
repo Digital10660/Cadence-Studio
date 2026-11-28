@@ -319,9 +319,9 @@ function renderPanel() {
 const FAMS = [['font:0', 'Sans (texte)'], ['display:0', 'Titres'], ['caps:0', 'Condensée'], ['caps:1', 'Condensée italique'], ['serif:1', 'Serif italique'], ['serif:0', 'Serif droite'], ['font:1', 'Sans italique']];
 const WEIGHTS = [[300, 'Fine'], [500, 'Normale'], [700, 'Grasse'], [900, 'Noire']];
 const COLS = [['white', 'Blanc'], ['accent', 'Accent'], ['primary', 'Principale']];
-const SMALL_FXS = [['none', 'Aucun (ombre douce)'], ['glow', 'Lueur'], ['neon', 'Néon'], ['gradient', 'Dégradé'], ['outline', 'Contour']];
+const SMALL_FXS = [['none', 'Aucun (ombre douce)'], ['studio', 'Studio (After Effects)'], ['glow', 'Lueur'], ['neon', 'Néon'], ['gradient', 'Dégradé'], ['outline', 'Contour']];
 function hexOf(c) { if (typeof c === 'string' && c[0] === '#') return c; return c === 'accent' ? S.brand.accent : c === 'primary' ? S.brand.primary : '#ffffff'; }
-const FXS = [['none', 'Aucun'], ['glow', 'Lueur'], ['neon', 'Néon (lueur + dégradé)'], ['gradient', 'Dégradé'], ['outline', 'Contour'], ['box', 'Bloc couleur'], ['underline', 'Souligné']];
+const FXS = [['none', 'Aucun'], ['studio', 'Studio (After Effects)'], ['glow', 'Lueur'], ['neon', 'Néon (lueur + dégradé)'], ['gradient', 'Dégradé'], ['outline', 'Contour'], ['box', 'Bloc couleur'], ['underline', 'Souligné']];
 const COMPS = [['line', 'Lignes'], ['stack', 'Empilé'], ['stair', 'Escalier'], ['corner', 'Coin'], ['shoulder', 'Épaule'], ['behind', 'Derrière moi'], ['number', 'Chiffres']];
 /* style thumbnails: a whole 9:16 frame with a silhouette, so the placement is visible */
 const SAMPLES = {
