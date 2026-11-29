@@ -234,7 +234,180 @@ function tplSearch(g, ev, t, b, pal, a) {
   });
 }
 
-const TPL = { giant: tplGiant, stack: tplStack, number: tplNumber, icon: tplIcon, quote: tplQuote, list: tplList, search: tplSearch };
+/* ================================================================ explainer illustrations (white background)
+   Like the motion-design inserts of YouTube explainers: the speaker disappears, a clean white scene explains the idea. */
+const icoOf = w => { const n = iconFor(cleanWord(w.w, '').toLowerCase().replace(/^(l|d|j|qu|n|s|m|t|c)['’]/, '')); return n && hasIcon(n) ? n : null; };
+const FALLBACK_ICONS = ['sparkles', 'lightbulb', 'target', 'trending-up', 'users', 'trophy'];
+const anyIcon = (w, i) => icoOf(w) || FALLBACK_ICONS.filter(hasIcon)[i % Math.max(1, FALLBACK_ICONS.filter(hasIcon).length)] || null;
+const capFirst = s => s.charAt(0).toUpperCase() + s.slice(1);
+const contentWords = ev => ev.words.filter(w => !STOPL.test(disp(w)) && disp(w).length > 2);
+const softFill = (b, a = .1) => rgba(b.primary, a);
+function arrowPath(g, pts, p, color, lw) {
+  // draws a polyline progressively, with an arrow head at the end once complete
+  if (p <= 0 || pts.length < 2) return;
+  let len = 0; const segs = [];
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push(l); len += l; }
+  g.save(); g.strokeStyle = color; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.setLineDash([len, len]); g.lineDashOffset = len * (1 - eOut(p));
+  g.beginPath(); g.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) g.lineTo(...pts[i]); g.stroke(); g.setLineDash([]);
+  if (p > .85) {
+    const [x1, y1] = pts[pts.length - 2], [x2, y2] = pts[pts.length - 1], an = Math.atan2(y2 - y1, x2 - x1), h = lw * 3.2, q = clamp((p - .85) / .15);
+    g.globalAlpha *= q; g.fillStyle = color; g.beginPath(); g.moveTo(x2, y2);
+    g.lineTo(x2 - h * Math.cos(an - .5), y2 - h * Math.sin(an - .5)); g.lineTo(x2 - h * Math.cos(an + .5), y2 - h * Math.sin(an + .5)); g.closePath(); g.fill();
+  }
+  g.restore();
+}
+function iconDisc(g, b, name, cx, cy, r, p, filled = false) {
+  if (p <= 0) return;
+  const s = eBack(clamp(p * 1.4), 1.8);
+  withT(g, cx, cy, s, 0, () => {
+    g.save(); g.shadowColor = rgba(b.primary, .25); g.shadowBlur = r * .5; g.shadowOffsetY = r * .12;
+    g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = filled ? b.primary : '#FFFFFF'; g.fill(); g.restore();
+    if (!filled) { g.save(); g.lineWidth = Math.max(3, r * .05); g.strokeStyle = softFill(b, .35); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.restore(); }
+    if (name) drawIcon(g, name, cx, cy, r * 1.05, filled ? onColor(b.primary) : b.primary, clamp(p * 1.2 - .1), 2);
+  });
+}
+function pill(g, b, s, cx, cy, f, p, strong = false) {
+  if (p <= 0) return;
+  const w = measure(s, f) + f.size * 1.2, h = f.size * 1.7, e = eBack(clamp(p * 1.5), 1.6);
+  withT(g, cx, cy, e, 0, () => {
+    g.save(); g.globalAlpha *= clamp(p * 2); g.shadowColor = 'rgba(0,0,0,.12)'; g.shadowBlur = 24; g.shadowOffsetY = 8;
+    rr(g, cx - w / 2, cy - h / 2, w, h, h / 2); g.fillStyle = strong ? b.primary : '#FFFFFF'; g.fill(); g.restore();
+    text(g, s, cx, cy + 1, f, { color: strong ? onColor(b.primary) : (b.ink || '#111'), alpha: clamp(p * 2) });
+  });
+}
+
+/* 1. concept: a big icon drawn line by line, the idea as a title, related ideas around it */
+function tplConcept(g, ev, t, b, pal, a) {
+  const k = Math.max(0, ev.key), kw = ev.words[k], land = a.w > a.h;
+  const cx = a.x + a.w / 2, cy = a.y + a.h * (land ? .42 : .38), r = Math.min(a.w, a.h) * (land ? .17 : .2);
+  const p0 = P(t, ev.s, ev.s + .5);
+  // soft halo rings
+  for (let i = 0; i < 3; i++) { const q = eOut(P(t, ev.s + i * .12, ev.s + .8 + i * .12)); if (q <= 0) continue; g.save(); g.globalAlpha = (.5 - i * .14) * q; g.strokeStyle = softFill(b, .5); g.lineWidth = 2; g.setLineDash([6, 10]); g.lineDashOffset = -t * 30 * (i % 2 ? 1 : -1); g.beginPath(); g.arc(cx, cy, r * (1.35 + i * .32) * (.85 + .15 * q), 0, 7); g.stroke(); g.restore(); }
+  // satellites: other important words
+  const sats = contentWords(ev).filter(w => w !== kw).slice(0, 3), sf = F(b, 'font', 700, Math.min(44, a.w * .042));
+  sats.forEach((w, i) => {
+    const an = -Math.PI / 2 + (i - (sats.length - 1) / 2) * (land ? 1.15 : .95) + Math.PI, rad = r * (land ? 2.25 : 1.95);
+    const sx = cx + Math.cos(an) * rad * (land ? 1.5 : 1), sy = cy - Math.sin(an) * rad * .2 + r * (land ? .2 : 1.55) * (i % 2 ? 1 : .55);
+    const q = P(t, w.s - .15, w.s + .35);
+    arrowPath(g, [[cx, cy], [sx, sy]], q, softFill(b, .45), 3);
+    const ic = icoOf(w);
+    if (ic) iconDisc(g, b, ic, sx, sy - sf.size * 1.4, sf.size * 1.05, q);
+    pill(g, b, capFirst(disp(w)), sx, sy, sf, q);
+  });
+  iconDisc(g, b, anyIcon(kw, ev.n), cx, cy, r, p0, true);
+  const tf = F(b, 'display', 800, 0, false, -.03), ts = capFirst(disp(kw)); tf.size = fitSize(ts, tf, a.w * .8, a.h * .09, 40);
+  letters(g, ts, cx, cy + r * (land ? 1.55 : 1.45) + tf.size * .4, tf, b.ink || '#111', t, kw.s - .1);
+  swoosh(g, cx, cy + r * (land ? 1.55 : 1.45) + tf.size * .95, measure(ts, tf) * .7, b.primary, P(t, kw.s + .3, kw.s + .8), Math.max(6, tf.size * .07));
+}
+
+/* 2. steps: 1 → 2 → 3, an arrow draws itself between the steps as they are spoken */
+function tplSteps(g, ev, t, b, pal, a) {
+  const LINK = /^(d.abord|ensuite|puis|enfin|premi(è|e)rement|deuxi(è|e)mement|troisi(è|e)mement|choisir|faut|faire|comment)$/i;
+  let items = contentWords(ev).filter(w => !LINK.test(cleanWord(w.w, '')) && !/\?$/.test(w.w)).slice(0, 4); if (items.length < 1) items = contentWords(ev).slice(0, 3); if (!items.length) items = ev.words.slice(-1);
+  const n = items.length, land = a.w > a.h, f = F(b, 'display', 800, Math.min(56, a.w * (land ? .032 : .06)));
+  const r = Math.min(a.w, a.h) * (land ? .1 : (n <= 2 ? .13 : .1));
+  const pos = items.map((_, i) => land
+    ? [a.x + a.w * ((i + .5) / n), a.y + a.h * .45]
+    : (n === 1 ? [a.x + a.w / 2, a.y + a.h * .42] : [a.x + a.w * (i % 2 ? .66 : .34), a.y + a.h * (.22 + .56 * (i / Math.max(1, n - 1)))]));
+  const tag = F(b, 'font', 800, r * .42);
+  items.forEach((w, i) => {
+    const q = P(t, w.s - .2, w.s + .3);
+    if (i > 0) { const [x1, y1] = pos[i - 1], [x2, y2] = pos[i], d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d; arrowPath(g, [[x1 + ux * r * 1.2, y1 + uy * r * 1.2], [x2 - ux * r * 1.3, y2 - uy * r * 1.3]], P(t, w.s - .45, w.s - .05), b.primary, Math.max(4, r * .07)); }
+    const [x, y] = pos[i];
+    iconDisc(g, b, anyIcon(w, i), x, y, r, q, i === n - 1);
+    // number badge
+    if (q > 0) { const bx = x + r * .72, by = y - r * .72; withT(g, bx, by, eBack(clamp(q * 1.6), 2), 0, () => { g.save(); g.beginPath(); g.arc(bx, by, r * .34, 0, 7); g.fillStyle = b.ink || '#111'; g.fill(); g.restore(); text(g, String(i + 1), bx, by + 1, tag, { color: '#FFFFFF' }); }); }
+    riseWord(g, capFirst(disp(w)), x, y + r + f.size * .9, f, b.ink || '#111', q);
+  });
+}
+
+/* 3. versus: two panels face to face, a "VS" badge pops in the middle */
+function tplVersus(g, ev, t, b, pal, a) {
+  const txt = ev.words.map(w => cleanWord(w.w, '').toLowerCase());
+  const cut = txt.findIndex(x => /^(vs|versus|contre|ou|plutôt|lieu|mais)$/.test(x));
+  const cw = contentWords(ev);
+  let A = cw[0], B = cw[cw.length - 1];
+  if (cut > 0) { const left = ev.words.slice(0, cut).filter(w => cw.includes(w)), right = ev.words.slice(cut + 1).filter(w => cw.includes(w)); if (left.length) A = left[left.length - 1]; if (right.length) B = right[0]; }
+  if (!A || !B || A === B) { A = ev.words[0]; B = ev.words[ev.words.length - 1]; }
+  const land = a.w > a.h, f = F(b, 'display', 800, 0, false, -.03);
+  const panels = land ? [[a.x + a.w * .04, a.y + a.h * .14, a.w * .44, a.h * .72], [a.x + a.w * .52, a.y + a.h * .14, a.w * .44, a.h * .72]]
+    : [[a.x + a.w * .08, a.y + a.h * .1, a.w * .84, a.h * .38], [a.x + a.w * .08, a.y + a.h * .52, a.w * .84, a.h * .38]];
+  [[A, 0], [B, 1]].forEach(([w, i]) => {
+    const [x, y, pw, ph] = panels[i], q = P(t, (i ? w.s : ev.s) - .15, (i ? w.s : ev.s) + .35), e = eExpo(q);
+    if (q <= 0) return;
+    g.save(); g.globalAlpha = clamp(q * 2); const off = (1 - e) * (land ? (i ? 60 : -60) : (i ? 60 : -60));
+    g.translate(land ? off : 0, land ? 0 : off);
+    g.shadowColor = 'rgba(0,0,0,.10)'; g.shadowBlur = 40; g.shadowOffsetY = 14; rr(g, x, y, pw, ph, 34); g.fillStyle = i ? '#FFFFFF' : softFill(b, .12); g.fill(); g.restore();
+    g.save(); g.translate(land ? off : 0, land ? 0 : off);
+    const ic = anyIcon(w, i + 2), r = Math.min(pw, ph) * .2;
+    iconDisc(g, b, ic, x + pw / 2, y + ph * .4, r, q, i === 1);
+    const s = capFirst(disp(w)), ff = { ...f, size: fitSize(s, f, pw * .82, ph * .2, 30) };
+    text(g, s, x + pw / 2, y + ph * .4 + r + ff.size * .9, ff, { color: b.ink || '#111', alpha: clamp(q * 2) });
+    g.restore();
+  });
+  const vq = P(t, B.s - .35, B.s);
+  if (vq > 0) { const vx = a.x + a.w / 2, vy = land ? a.y + a.h / 2 : a.y + a.h * .5, vr = Math.min(a.w, a.h) * .075; withT(g, vx, vy, eBack(clamp(vq * 1.3), 2.6), -.12 * (1 - vq), () => { g.save(); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 30; g.beginPath(); g.arc(vx, vy, vr, 0, 7); g.fillStyle = b.ink || '#111'; g.fill(); g.restore(); text(g, 'VS', vx, vy + 2, F(b, 'display', 900, vr * .8, true), { color: '#FFFFFF' }); }); }
+}
+
+/* 4. chart: bars grow (or fall), the key number counts up, a trend arrow draws over the top */
+function tplChart(g, ev, t, b, pal, a) {
+  const txt = ev.words.map(w => w.w).join(' '), down = /(baiss|chut|perd|diminu|moins|recul|tomb)/i.test(txt);
+  const numW = ev.words.find(w => /\d/.test(w.w)), k = Math.max(0, ev.key), kw = ev.words[k];
+  const land = a.w > a.h, cx = a.x + a.w / 2;
+  const top = a.y + a.h * (land ? .14 : .16), chartW = a.w * (land ? .62 : .8), chartH = a.h * (land ? .5 : .36), x0 = cx - chartW / 2, base = top + a.h * (land ? .22 : .2) + chartH;
+  // headline: the number (counting) or the keyword
+  const hf = F(b, 'display', 900, 0, false, -.04);
+  if (numW) {
+    const raw = disp(numW), m = raw.match(/[\d][\d\s.,]*/), target = m ? parseFloat(m[0].replace(/[\s.]/g, '').replace(',', '.')) || 0 : 0;
+    const p = eOut(P(t, Math.min(numW.s - .2, ev.s + .1), Math.min(numW.s + .35, ev.e - .5))), v = Math.round(target * p), s = m ? raw.replace(m[0], v.toLocaleString('fr-FR')) : raw;
+    hf.size = fitSize(raw, hf, a.w * .7, a.h * .11, 60); text(g, s, cx, top + hf.size * .5, hf, { color: b.primary, alpha: clamp(p * 3) });
+  } else { const s = capFirst(disp(kw)); hf.size = fitSize(s, hf, a.w * .8, a.h * .09, 50); letters(g, s, cx, top + hf.size * .5, hf, b.ink || '#111', t, kw.s - .1); }
+  // axis
+  const ap = eOut(P(t, ev.s, ev.s + .4));
+  g.save(); g.strokeStyle = rgba(b.ink || '#111', .18); g.lineWidth = 3; g.beginPath(); g.moveTo(x0, base); g.lineTo(x0 + chartW * ap, base); g.stroke(); g.restore();
+  const N = 6, gap = chartW * .05, bw = (chartW - gap * (N - 1)) / N, R = rng(ev.n * 11 + 7);
+  const hs = Array.from({ length: N }, (_, i) => { const tr = (i + 1) / N; return clamp((down ? 1.05 - tr * .8 : .18 + tr * .82) + (R() - .5) * .12, .08, 1); });
+  const tops = [];
+  hs.forEach((h, i) => {
+    const q = eOut(P(t, ev.s + .2 + i * .09, ev.s + .75 + i * .09)), bh = chartH * h * q, x = x0 + i * (bw + gap);
+    const last = down ? i === 0 : i === N - 1;
+    g.save(); rr(g, x, base - bh, bw, bh, Math.min(14, bw * .25)); g.fillStyle = last ? b.primary : softFill(b, .22 + .06 * i); g.fill(); g.restore();
+    tops.push([x + bw / 2, base - chartH * h - 26]);
+  });
+  arrowPath(g, tops, P(t, ev.s + .8, ev.s + 1.5), b.ink || '#111', 5);
+  if (!numW) return;
+  const lf = F(b, 'font', 600, Math.min(40, a.w * .038)), rest = ev.words.filter(w => w !== numW).map(disp).join(' ');
+  riseWord(g, rest.length > 40 ? rest.slice(0, 38) + '…' : rest, cx, base + lf.size * 1.6, lf, rgba(b.ink || '#111', .7), P(t, ev.s + .3, ev.s + .8));
+}
+
+/* 5. cause → effect: one idea leads to the next */
+function tplCause(g, ev, t, b, pal, a) {
+  const cw = contentWords(ev), txt = ev.words.map(w => cleanWord(w.w, '').toLowerCase());
+  const cut = txt.findIndex(x => /^(donc|alors|résultat|ainsi|pour|grâce|car|parce)$/.test(x));
+  let A = cw[0], B = cw[cw.length - 1];
+  if (cut > 0) { const l = ev.words.slice(0, cut).filter(w => cw.includes(w)), r = ev.words.slice(cut + 1).filter(w => cw.includes(w)); if (l.length) A = l[l.length - 1]; if (r.length) B = r[r.length - 1]; }
+  if (!A || !B || A === B) { A = ev.words[0]; B = ev.words[ev.words.length - 1]; }
+  const land = a.w > a.h, f = F(b, 'display', 800, Math.min(60, a.w * (land ? .036 : .065)), false, -.03);
+  const bw = land ? a.w * .3 : a.w * .7, bh = land ? a.h * .42 : a.h * .22;
+  const P1 = land ? [a.x + a.w * .22, a.y + a.h * .5] : [a.x + a.w / 2, a.y + a.h * .27], P2 = land ? [a.x + a.w * .78, a.y + a.h * .5] : [a.x + a.w / 2, a.y + a.h * .73];
+  [[A, P1, 0], [B, P2, 1]].forEach(([w, [x, y], i]) => {
+    const q = P(t, (i ? w.s : ev.s) - .15, (i ? w.s : ev.s) + .35); if (q <= 0) return;
+    withT(g, x, y, .9 + .1 * eBack(q), 0, () => {
+      g.save(); g.globalAlpha = clamp(q * 2); g.shadowColor = 'rgba(0,0,0,.1)'; g.shadowBlur = 40; g.shadowOffsetY = 14; rr(g, x - bw / 2, y - bh / 2, bw, bh, 30); g.fillStyle = i ? b.primary : '#FFFFFF'; g.fill(); g.restore();
+      const r = Math.min(bw, bh) * .2; iconDisc(g, b, anyIcon(w, i + 3), x, y - bh * .14, r, q, false);
+      const s = capFirst(disp(w)), ff = { ...f, size: fitSize(s, f, bw * .84, bh * .22, 26) };
+      text(g, s, x, y + bh * .27, ff, { color: i ? onColor(b.primary) : (b.ink || '#111'), alpha: clamp(q * 2) });
+    });
+  });
+  const d = land ? [[P1[0] + bw / 2 + 20, P1[1]], [P2[0] - bw / 2 - 24, P2[1]]] : [[P1[0], P1[1] + bh / 2 + 20], [P2[0], P2[1] - bh / 2 - 24]];
+  arrowPath(g, d, P(t, B.s - .5, B.s - .05), b.ink || '#111', 6);
+}
+
+const TPL = { giant: tplGiant, stack: tplStack, number: tplNumber, icon: tplIcon, quote: tplQuote, list: tplList, search: tplSearch,
+  concept: tplConcept, steps: tplSteps, versus: tplVersus, chart: tplChart, cause: tplCause };
+export const ILLUS = ['concept', 'steps', 'versus', 'chart', 'cause'];
+
 
 /** Draw a full scene (background + template). */
 export function drawScene(g, ev, t, b, a = { x: 0, y: 0, w: W, h: H }, withBg = true) {

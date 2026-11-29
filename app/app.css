@@ -300,3 +300,7 @@ body.simple #rail button[data-tab="motion"], body.simple #rail button[data-tab="
 .upsell-card h3 { margin: 0 0 6px; font-size: 20px; }
 .upsell-card p { color: var(--muted); margin: 0 0 12px; }
 .upsell-card ul { margin: 0 0 18px; padding-left: 18px; color: #DADAE2; line-height: 1.9; }
+
+/* per-phrase motion scene picker */
+.tplsel { background: transparent; border: 1px solid var(--line2); border-radius: 8px; color: var(--muted); font-size: 11.5px; padding: 3px 4px; max-width: 108px; cursor: pointer; }
+.tplsel.on { border-color: #8FDA4C; color: #DFF8C6; background: rgba(166,232,90,.1); }

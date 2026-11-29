@@ -18,12 +18,12 @@ const debounce = (fn, ms) => { let h; return (...a) => { clearTimeout(h); h = se
 
 const DEFAULT_SETTINGS = {
   layout: 'full', capStyle: 'neon', typo: {}, behind: true, look: 'clean', lookAmt: 1, adj: {}, lut: '/luts/kodak_2383_film.cube', lutAmt: .8, template: '', motion: 1, captions: true, capY: .68, capScale: 1,
-  cards: true, zooms: true, icons: true, impacts: true, broll: true, leaks: false, wipes: true, marquee: false, ytCard: false, searchBar: true, avoidFace: true, format: 'auto', cardBg: 'blur', grade: false, grain: true, rec: false, watermark: false,
+  cards: true, zooms: true, icons: true, impacts: true, broll: true, leaks: false, wipes: true, marquee: false, ytCard: false, searchBar: true, illus: true, avoidFace: true, format: 'auto', cardBg: 'blur', grade: false, grain: true, rec: false, watermark: false,
   endCard: false, cta: 'Abonne-toi pour la suite', handle: '', motionCaptions: false,
   frame: { x: .5, y: .4, z: 1, face: .33 }, sfx: true, sfxVol: .7, voiceVol: 1, musicVol: .18, duck: .3, seed: 0,
 };
 const DEFAULT_BRAND = { id: 'cadence', name: 'Cadence', primary: '#FF5A1F', accent: '#FFD83D', ink: '#0E0E10', light: '#F6F4F0', font: 'Inter Tight', display: 'Inter Tight', serif: 'Instrument Serif', caps: 'Barlow Condensed', logo: null };
-const newState = () => ({ id: uid(), name: 'Nouveau projet', main: null, clips: [], music: null, words: [], lang: 'fr', settings: structuredClone(DEFAULT_SETTINGS), brand: structuredClone(DEFAULT_BRAND), overrides: { kw: {}, card: {}, broll: {}, text: {} }, customFonts: [] });
+const newState = () => ({ id: uid(), name: 'Nouveau projet', main: null, clips: [], music: null, words: [], lang: 'fr', settings: structuredClone(DEFAULT_SETTINGS), brand: structuredClone(DEFAULT_BRAND), overrides: { kw: {}, card: {}, broll: {}, text: {}, tpl: {} }, customFonts: [] });
 
 let S = newState();
 const R = { plan: null, settings: S.settings, brand: S.brand, srcs: { main: null, clips: [] }, logo: null };
@@ -191,7 +191,7 @@ function renderGroups() {
     return `<div class="grp ${cards.has(g.id) ? 'hascard' : ''} ${brolls.has(g.id) ? 'hasbroll' : ''}" data-id="${g.id}" data-s="${g.s}">
       <span class="t">${fmt(g.s)}</span>
       <div class="words">${g.words.map(w => `<span class="w ${w.key ? 'k' : ''} ${w.p != null && w.p < .45 ? 'low' : ''}" data-i="${w.i}" title="${w.p != null && w.p < .45 ? 'Mot peut-être mal compris : double-clic pour corriger' : ''}">${esc(w.w)}</span>`).join('')}</div>
-      <div class="gbtns">${S.settings.layout === 'motion' ? '' : `<button class="${cState} c" data-card="${g.id}" title="Carte motion : auto / forcée / jamais">✦</button>`}${S.clips.length && !['motion', 'split'].includes(S.settings.layout) ? `<button class="${bState} b" data-broll="${g.id}" title="B-roll : auto / clip choisi / jamais">${bo >= 0 ? bo + 1 : 'B'}</button>` : ''}</div>
+      <div class="gbtns">${`${S.settings.layout === 'motion' ? '' : `<button class="${cState} c" data-card="${g.id}" title="Carte motion : auto / forcée / jamais">✦</button>`}<select class="tplsel ${(S.overrides.tpl || {})[g.id] && S.overrides.tpl[g.id] !== 'auto' ? 'on' : ''}" data-tplsel="${g.id}" title="Scène motion pour cette phrase">${[['auto', 'Auto'], ['concept', 'Concept'], ['steps', 'Étapes'], ['versus', 'Comparaison'], ['chart', 'Graphique'], ['cause', 'Cause → effet'], ['list', 'Liste'], ['search', 'Recherche'], ['giant', 'Mot géant'], ['quote', 'Citation'], ['number', 'Chiffre']].map(([v, l]) => `<option value="${v}" ${((S.overrides.tpl || {})[g.id] || 'auto') === v ? 'selected' : ''}>${v === 'auto' ? '✦ Scène' : l}</option>`).join('')}</select>`}${S.clips.length && !['motion', 'split'].includes(S.settings.layout) ? `<button class="${bState} b" data-broll="${g.id}" title="B-roll : auto / clip choisi / jamais">${bo >= 0 ? bo + 1 : 'B'}</button>` : ''}</div>
     </div>`;
   }).join('');
   el.scrollTop = sc;
@@ -207,6 +207,12 @@ $('#groups').addEventListener('click', e => {
   if (cb) { const id = +cb.dataset.card, o = S.overrides.card[id]; if (o === undefined) S.overrides.card[id] = true; else if (o === true) S.overrides.card[id] = false; else delete S.overrides.card[id]; rebuild(); return; }
   if (bb) { const id = +bb.dataset.broll, o = S.overrides.broll[id], n = S.clips.length; if (o === undefined) S.overrides.broll[id] = 0; else if (o === -1) delete S.overrides.broll[id]; else if (o + 1 < n) S.overrides.broll[id] = o + 1; else S.overrides.broll[id] = -1; rebuild(); return; }
   if (row) seek(+row.dataset.s);
+});
+$('#groups').addEventListener('change', e => {
+  const sel = e.target.closest('[data-tplsel]'); if (!sel) return;
+  const id = +sel.dataset.tplsel; S.overrides.tpl ||= {};
+  if (sel.value === 'auto') delete S.overrides.tpl[id]; else { S.overrides.tpl[id] = sel.value; if (S.overrides.card[id] === false) delete S.overrides.card[id]; }
+  rebuild(); scheduleSave();
 });
 $('#groups').addEventListener('dblclick', e => {
   const w = e.target.closest('.w'); if (!w) return;
@@ -332,7 +338,7 @@ function renderPanel() {
     ${S.settings.layout === 'motion' ? sw('motionCaptions', 'Sous-titres aussi sur les scènes motion') : ''}</div>`;
     drawStyleCards();
   } else if (tab === 'motion') p.innerHTML = `<h3>Motion & effets</h3><p class="sub">Ce que le montage automatique a le droit de faire.</p>
-    ${sw('cards', 'Cartes motion plein écran')}${sw('zooms', 'Zooms punch-in (jump cuts)')}${sw('icons', 'Icônes animées sur les mots-clés')}${sw('impacts', 'Impacts : N&B + secousse + flash')}${sw('broll', 'Insérer mes b-rolls')}${sw('leaks', 'Flashs de lumière entre les phrases')}${sw('wipes', 'Transitions en balayage couleur')}${sw('marquee', 'Mot géant qui défile en bas')}${sw('ytCard', 'Vidéo qui rétrécit en carte (façon YouTube)')}${sw('searchBar', 'Barre de recherche animée')}
+    ${sw('cards', 'Cartes motion plein écran')}${sw('zooms', 'Zooms punch-in (jump cuts)')}${sw('icons', 'Icônes animées sur les mots-clés')}${sw('impacts', 'Impacts : N&B + secousse + flash')}${sw('broll', 'Insérer mes b-rolls')}${sw('leaks', 'Flashs de lumière entre les phrases')}${sw('wipes', 'Transitions en balayage couleur')}${sw('marquee', 'Mot géant qui défile en bas')}${sw('ytCard', 'Vidéo qui rétrécit en carte (façon YouTube)')}${sw('searchBar', 'Barre de recherche animée')}${sw('illus', 'Illustrations explicatives (fond blanc)')}
     <h4>Fond des cartes motion</h4>${seg('cardBg', [['blur', 'Vidéo floue'], ['light', 'Clair'], ['brand', 'Couleur'], ['dark', 'Sombre'], ['mix', 'Mix']])}
     <h4>Habillage</h4>${sw('grade', 'Étalonnage aux couleurs de la marque')}${sw('grain', 'Grain cinéma')}${sw('rec', 'Cadre caméra « REC »')}${sw('watermark', 'Logo en filigrane')}
     <h4>Fin de vidéo</h4>${sw('endCard', 'Carte de fin avec appel à l’action')}

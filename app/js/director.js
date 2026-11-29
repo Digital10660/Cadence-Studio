@@ -57,8 +57,11 @@ function buildGroups(words, maxChars, maxWords) {
  * plan(project) -> {groups, events, zooms, sfx, dur}
  * project: {words, settings, overrides, clips, mainDur, hasVideo}
  */
+/* per-phrase choice of motion scene (from the Texte panel) */
+let TPL_OV = {};
 export function makePlan(project) {
   const S = project.settings, ov = project.overrides || {}, words0 = project.words || [];
+  TPL_OV = ov.tpl || {};
   const words = words0.map((w, i) => ({ ...w, w: ov.text?.[i] ?? w.w, i }));
   const layout = S.layout, m = S.motion ?? 1;
   const st = resolveStyle(S.capStyle, S.typo || {}), lineOnly = isLineOnly(st) || layout === 'split' || layout === 'motion';
@@ -105,7 +108,7 @@ export function makePlan(project) {
   } else if (wantCards) {
     const ranked = groups.filter(g => g.s > .8 && g.e - g.s > .35).sort((a, b) => b.strength - a.strength);
     const chosen = [];
-    for (const g of groups) { const o = ov.card?.[g.id]; if (o === true) chosen.push(g); }
+    for (const g of groups) { const o = ov.card?.[g.id]; if (o === true || (ov.tpl?.[g.id] && ov.tpl[g.id] !== 'auto' && o !== false)) chosen.push(g); }
     for (const g of ranked) {
       if (ov.card?.[g.id] === false || chosen.includes(g)) continue;
       if (g.strength < 4.5) continue;
@@ -115,7 +118,7 @@ export function makePlan(project) {
     chosen.sort((a, b) => a.s - b.s).forEach((g, n) => {
       const gs = [g]; const nx = groups[g.gi + 1];
       if (nx && nx.s - g.e < .4 && g.e - g.s < 1.3 && !chosen.includes(nx)) gs.push(nx);
-      const s = gs[0].s - .1, e = Math.min(gs[gs.length - 1].e + .15, s + 3.4);
+      const s = gs[0].s - .1, e = Math.min(gs[gs.length - 1].e + .25, s + 4.2);
       const editorial = (layout === 'card' && (n % 3 !== 2)) || (S.ytCard && layout === 'full' && n % 2 === 0);
       const ev = cardEvent(editorial ? 'cardmode' : 'card', gs, s, e, n, S, R, TRANS[(n + 1) % TRANS.length]);
       events.push(ev); busy.push([s - .4, e + .4]);
@@ -232,16 +235,34 @@ export function makePlan(project) {
   let total = dur;
   if (S.endCard) { events.push({ type: 'end', s: dur, e: dur + 2.6 }); add('whoosh', dur - .05, .8); add('ding', dur + .45, .5); total = dur + 2.6; }
 
-  events.sort((a, b) => a.s - b.s); sfx.sort((a, b) => a.t - b.t); zooms.sort((a, b) => a.t - b.t);
+  events.sort((a, b) => a.s - b.s);
+  /* consecutive "steps" scenes become one 1 → 2 → 3 scene that keeps growing */
+  for (let i = events.length - 1; i > 0; i--) {
+    const cur = events[i], prev = events[i - 1];
+    if (cur.type === 'card' && prev.type === 'card' && cur.tpl === 'steps' && prev.tpl === 'steps' && cur.s - prev.e < .4 && prev.words.length + cur.words.length <= 24) {
+      prev.words = [...prev.words, ...cur.words]; prev.e = cur.e; events.splice(i, 1);
+    }
+  }
+  sfx.sort((a, b) => a.t - b.t); zooms.sort((a, b) => a.t - b.t);
   return { groups, events, zooms, sfx, dur: total, mainDur: dur, words };
 }
 
 function pickTemplate(words, key, n, R) {
   const txt = words.map(w => w.w).join(' ');
-  if (/\d/.test(txt) && /\d{2,}|%|€|\$|fcfa|\d+\s*(k|m)\b/i.test(txt)) return 'number';
   const kw = key >= 0 ? words[key] : null;
-  if (kw && iconFor(norm(kw.w)) && n % 2 === 0) return 'icon';
   const content = words.filter(w => !STOP.has(norm(w.w)) && norm(w.w).length > 2);
+  if (pickTemplate.illus) {
+    const low = txt.toLowerCase();
+    if (/\d/.test(txt) && /(%|fois|augment|baiss|croiss|chiffre|ventes|hausse|double|triple|multipli)/.test(low)) return n % 2 ? "number" : "chart";
+    if (/(augment|croissance|grandi|baiss|chute|progress|hausse|diminu)/.test(low)) return "chart";
+    if (/\b(vs|versus|contre|plutôt que|au lieu de)\b/.test(low) || (/\bou\b/.test(low) && content.length >= 2 && words.length <= 8)) return "versus";
+    if (/\b(étapes?|d.abord|ensuite|puis|enfin|premièrement|deuxièmement)\b/.test(low) && content.length >= 2) return "steps";
+    if (/\b(donc|alors|résultat|grâce à|ce qui|parce que|du coup)\b/.test(low) && content.length >= 2) return "cause";
+    if (kw && iconFor(norm(kw.w)) && n % 3 !== 1) return "concept";
+    if (content.length >= 3 && n % 3 === 2) return "steps";
+  }
+  if (/\d/.test(txt) && /\d{2,}|%|€|\$|fcfa|\d+\s*(k|m)\b/i.test(txt)) return 'number';
+  if (kw && iconFor(norm(kw.w)) && n % 2 === 0) return 'icon';
   if (pickTemplate.search !== false && (/\?/.test(txt) || /^(comment|pourquoi|quel|quelle|quels|quelles|quoi|combien|où|est-ce|how|what|why|where|which|who)\b/i.test(txt.trim()) || n % 4 === 3) && words.length >= 3 && words.length <= 9) return 'search';
   if (content.length >= 2 && n % 3 === 1) return 'list';
   if (words.length >= 6) return n % 2 ? 'quote' : 'stack';
@@ -253,11 +274,13 @@ function cardEvent(type, gs, s, e, n, S, R, trans) {
   const words = gs.flatMap(g => g.words);
   let key = words.findIndex(w => w.key);
   if (key < 0) { let best = 0, bl = 0; words.forEach((w, i) => { const l = norm(w.w).length; if (!STOP.has(norm(w.w)) && l > bl) { bl = l; best = i; } }); key = best; }
-  pickTemplate.search = S.searchBar !== false;
-  const tpl = pickTemplate(words, key, n, R);
+  pickTemplate.search = S.searchBar !== false; pickTemplate.illus = S.illus !== false;
+  const forced = TPL_OV[gs[0].id];
+  const tpl = forced && forced !== "auto" ? forced : pickTemplate(words, key, n, R);
   // footage-blur only exists over a video; pure motion videos fall back to the dark look
   const noVid = S.layout === 'motion';
   let bgs = S.cardBg === 'mix' ? (noVid ? ['light', 'brand', 'dark', 'light'] : ['blur', 'light', 'blur', 'dark']) : [S.cardBg || 'blur'];
   if (noVid) bgs = bgs.map(x => x === 'blur' ? 'dark' : x);
-  return { type, s, e, words, key, tpl, bg: type === 'cardmode' ? 'light' : bgs[n % bgs.length], trans, n, gid: gs[0].id };
+  const white = ['concept', 'steps', 'versus', 'chart', 'cause'].includes(tpl);
+  return { type, s, e, words, key, tpl, bg: type === 'cardmode' || white ? 'light' : bgs[n % bgs.length], trans, n, gid: gs[0].id };
 }
