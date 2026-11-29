@@ -257,7 +257,7 @@ def transcribe_job(job_id, file, lang, model_name):
 
 
 DEFAULT_BRANDS = [
-    {"id": "cadence", "name": "Cadence (par défaut)", "primary": "#FF5A1F", "accent": "#FFD83D", "ink": "#0E0E10",
+    {"id": "cadence", "name": "Kadro (par défaut)", "primary": "#1F8A4C", "accent": "#A6E85A", "ink": "#0E0E10",
      "light": "#F6F4F0", "font": "Inter Tight", "display": "Inter Tight", "serif": "Instrument Serif", "caps": "Barlow Condensed", "logo": None},
     {"id": "dmcom", "name": "DM+ Com", "primary": "#D5252E", "accent": "#FFFFFF", "ink": "#111111",
      "light": "#F7F5F3", "font": "Inter", "display": "Montserrat", "serif": "Playfair Display", "caps": "Montserrat", "logo": None},

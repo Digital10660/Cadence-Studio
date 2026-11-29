@@ -229,7 +229,6 @@ export function drawFrame(g, t, R) {
     const cy = capY(S) * H - 230 * (S.capScale || 1);
     g.save(); g.globalAlpha = 1 - q;
     badge(g, ic.icon, W * .76 + Math.sin(t * 2.2) * 6, cy + Math.cos(t * 1.8) * 8, 74, '#FFFFFF', b.primary, p, -.6);
-    sparkle(g, W * .76 - 92, cy - 70, 16, '#fff', eOut(P(t, ic.s + .1, ic.s + .4)), t * 1.5);
     g.restore();
   }
 

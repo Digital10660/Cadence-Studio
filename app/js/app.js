@@ -18,11 +18,11 @@ const debounce = (fn, ms) => { let h; return (...a) => { clearTimeout(h); h = se
 
 const DEFAULT_SETTINGS = {
   layout: 'full', capStyle: 'neon', typo: {}, behind: true, look: 'clean', lookAmt: 1, adj: {}, lut: '/luts/kodak_2383_film.cube', lutAmt: .8, template: '', motion: 1, captions: true, capY: .68, capScale: 1,
-  cards: true, zooms: true, icons: true, impacts: true, broll: true, leaks: false, wipes: true, marquee: false, ytCard: false, searchBar: true, illus: true, avoidFace: true, format: 'auto', cardBg: 'blur', grade: false, grain: true, rec: false, watermark: false,
+  cards: true, zooms: true, icons: true, impacts: true, broll: true, leaks: false, wipes: true, marquee: false, ytCard: false, searchBar: true, illus: true, avoidFace: true, format: 'auto', cardBg: 'light', grade: false, grain: true, rec: false, watermark: false,
   endCard: false, cta: 'Abonne-toi pour la suite', handle: '', motionCaptions: false,
   frame: { x: .5, y: .4, z: 1, face: .33 }, sfx: true, sfxVol: .7, voiceVol: 1, musicVol: .18, duck: .3, seed: 0,
 };
-const DEFAULT_BRAND = { id: 'cadence', name: 'Cadence', primary: '#FF5A1F', accent: '#FFD83D', ink: '#0E0E10', light: '#F6F4F0', font: 'Inter Tight', display: 'Inter Tight', serif: 'Instrument Serif', caps: 'Barlow Condensed', logo: null };
+const DEFAULT_BRAND = { id: 'cadence', name: 'Kadro', primary: '#1F8A4C', accent: '#A6E85A', ink: '#0E0E10', light: '#F6F4F0', font: 'Inter Tight', display: 'Inter Tight', serif: 'Instrument Serif', caps: 'Barlow Condensed', logo: null };
 const newState = () => ({ id: uid(), name: 'Nouveau projet', main: null, clips: [], music: null, words: [], lang: 'fr', settings: structuredClone(DEFAULT_SETTINGS), brand: structuredClone(DEFAULT_BRAND), overrides: { kw: {}, card: {}, broll: {}, text: {}, tpl: {} }, customFonts: [] });
 
 let S = newState();

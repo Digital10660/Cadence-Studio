@@ -316,7 +316,7 @@ function cardEvent(type, gs, s, e, n, S, R, trans) {
   if (!tpl) return null;
   // footage-blur only exists over a video; pure motion videos fall back to the dark look
   const noVid = S.layout === 'motion';
-  let bgs = S.cardBg === 'mix' ? (noVid ? ['light', 'brand', 'dark', 'light'] : ['blur', 'light', 'blur', 'dark']) : [S.cardBg || 'blur'];
+  let bgs = S.cardBg === 'mix' ? (noVid ? ['light', 'brand', 'light'] : ['light', 'blur', 'light']) : [S.cardBg || 'light'];
   if (noVid) bgs = bgs.map(x => x === 'blur' ? 'dark' : x);
   const white = ['concept', 'steps', 'versus', 'chart', 'cause'].includes(tpl);
   return { type, s, e, words, key, tpl, bg: type === 'cardmode' || white ? 'light' : bgs[n % bgs.length], trans, n, gid: gs[0].id };

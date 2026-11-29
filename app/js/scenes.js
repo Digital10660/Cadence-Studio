@@ -22,10 +22,8 @@ export function drawBg(g, kind, t, b, a = { x: 0, y: 0, w: W, h: H }, seed = 1) 
     const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rgba(col, al)); gr.addColorStop(.55, rgba(col, al * .35)); gr.addColorStop(1, rgba(col, 0));
     g.fillStyle = gr; g.fillRect(a.x, a.y, a.w, a.h);
   }
-  if (kind === 'dark') { // corner light leak, like the dark references
-    const x = a.x + a.w * .1, y = a.y + a.h * .05, gr = g.createRadialGradient(x, y, 0, x, y, a.h * .6); gr.addColorStop(0, rgba(b.primary, .55)); gr.addColorStop(1, rgba(b.primary, 0)); g.fillStyle = gr; g.fillRect(a.x, a.y, a.w, a.h);
-    const v = g.createRadialGradient(a.x + a.w / 2, a.y + a.h / 2, a.h * .2, a.x + a.w / 2, a.y + a.h / 2, a.h * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = v; g.fillRect(a.x, a.y, a.w, a.h);
-  }
+  // dark background stays plain (no golden light leak)
+
   g.restore();
   return pal;
 }
@@ -89,7 +87,7 @@ function tplGiant(g, ev, t, b, pal, a) {
   if (after.length) line(after, cy + kf.size * .95);
   // floating sparkles
   const R = rng(ev.n * 7 + 3);
-  for (let i = 0; i < 3; i++) { const p = eBack(P(t, kw.s + .1 + i * .08, kw.s + .5 + i * .08)); const sx = a.x + a.w * (.18 + R() * .64), sy = cy + (R() > .5 ? -1 : 1) * kf.size * (.75 + R() * .5); sparkle(g, sx + Math.sin(t * 2 + i) * 6, sy + Math.cos(t * 1.7 + i) * 6, 14 + R() * 12, i % 2 ? pal.key : (pal.dark ? '#fff' : b.primary), clamp(p) * .9, t * .6 + i); }
+  // (decorative sparkles removed)
 }
 
 function tplStack(g, ev, t, b, pal, a) {
@@ -433,5 +431,5 @@ export function drawEnd(g, ev, t, b, logoImg, settings) {
   const bp = eBack(P(t, ev.s + .5, ev.s + .9), 1.8), bw = measure(cta, cf) + 110;
   if (bp > 0) withT(g, W / 2, H * .58, .5 + .5 * bp, 0, () => { g.save(); g.shadowColor = rgba(b.primary, .45); g.shadowBlur = 40; g.shadowOffsetY = 12; rr(g, W / 2 - bw / 2, H * .58 - 56, bw, 112, 56); g.fillStyle = b.primary; g.fill(); g.restore(); text(g, cta, W / 2, H * .58, cf, { color: onColor(b.primary) }); });
   if (settings.handle && logoImg) riseWord(g, settings.handle, W / 2, H * .66, F(b, 'font', 600, 46, false, -.01), pal.soft, P(t, ev.s + .8, ev.s + 1.3));
-  for (let i = 0; i < 4; i++) sparkle(g, W / 2 + Math.cos(i * 1.7 + t) * 330, H * .4 + Math.sin(i * 2.3 + t * .8) * 260, 18 + i * 4, i % 2 ? b.primary : (lum(b.accent) > .85 ? b.ink : b.accent), eOut(P(t, ev.s + .3 + i * .1, ev.s + .8 + i * .1)), t + i);
+  // (decorative sparkles removed)
 }
