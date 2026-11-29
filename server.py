@@ -124,7 +124,51 @@ def probe(path):
         if abs(info["rotate"]) in (90, 270):
             info["width"], info["height"] = info["height"], info["width"]
     info["hasAudio"] = bool(re.search(r"Stream #.*?Audio:", s))
+    m = re.search(r"Stream #.*?Video: (\w+)", s)
+    info["codec"] = m[1].lower() if m else ""
     return info
+
+
+BROWSER_CODECS = ("h264", "vp8", "vp9", "av1")
+
+
+def needs_convert(info):
+    """iPhone HEVC, ProRes… do not play in Chrome/Edge on Windows; 4K+ is too heavy to edit smoothly."""
+    if not info.get("hasVideo"):
+        return False
+    return info.get("codec") not in BROWSER_CODECS or max(info.get("width", 0), info.get("height", 0)) > 2160
+
+
+def convert_job(job_id, src, dest, duration):
+    """Re-encode to H.264/AAC MP4 (max 1920 px long side) with live progress."""
+    job = JOBS[job_id]
+    try:
+        tmp = dest + ".part.mp4"
+        cmd = [FFMPEG, "-nostdin", "-v", "error", "-y", "-i", src,
+               "-vf", "scale='if(gt(iw,ih),min(1920,iw),-2)':'if(gt(iw,ih),-2,min(1920,ih))'",
+               "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+               "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-progress", "pipe:1", tmp]
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        for line in p.stdout:
+            if line.startswith("out_time_us="):
+                try:
+                    job["progress"] = min(.99, int(line.split("=")[1]) / 1e6 / max(duration, .1))
+                except ValueError:
+                    pass
+        if p.wait() != 0:
+            raise RuntimeError((p.stderr.read() or "conversion impossible")[-300:])
+        os.replace(tmp, dest)
+        try:
+            os.remove(src)
+        except OSError:
+            pass
+        info = probe(dest)
+        name = os.path.basename(dest)
+        job["result"] = {"file": name, "url": f"/media/{name}", **info}
+        job["progress"], job["status"] = 1.0, "done"
+    except Exception as e:  # pragma: no cover
+        job["status"], job["error"] = "error", f"{type(e).__name__}: {e}"
+        traceback.print_exc()
 
 
 def load_audio_16k(path):
@@ -288,14 +332,26 @@ class Handler(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         if dest is None:
             return self.rfile.read(n) if n else b""
-        with open(dest, "wb") as f:
-            left = n
-            while left > 0:
-                chunk = self.rfile.read(min(1 << 20, left))
-                if not chunk:
-                    break
-                f.write(chunk)
-                left -= len(chunk)
+        self.connection.settimeout(90)  # a stalled upload must not block a thread forever
+        try:
+            with open(dest, "wb") as f:
+                left = n
+                while left > 0:
+                    chunk = self.rfile.read(min(1 << 20, left))
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    left -= len(chunk)
+            if left > 0:
+                raise IOError("envoi interrompu")
+        except Exception:
+            try:
+                os.remove(dest)
+            except OSError:
+                pass
+            raise
+        finally:
+            self.connection.settimeout(None)
 
     # ---------- accounts
     def token(self):
@@ -466,6 +522,12 @@ class Handler(BaseHTTPRequestHandler):
                     except OSError:
                         pass
                     return self.send_json({"error": f"La formule gratuite accepte les vidéos de {qu['maxDuration']} secondes maximum. Passe en Pro pour des vidéos plus longues.", "upgrade": True}, 402)
+                if q.get("main", [""])[0] == "1" and needs_convert(info):
+                    jid = uuid.uuid4().hex[:10]
+                    out = os.path.splitext(file)[0] + "_web.mp4"
+                    JOBS[jid] = {"status": "running", "progress": 0.0, "stage": "Conversion", "result": None, "error": None}
+                    threading.Thread(target=convert_job, args=(jid, dest, lib_path(out), info.get("duration") or 1), daemon=True).start()
+                    return self.send_json({"file": file, "url": f"/media/{file}", "name": name, **info, "convertJob": jid})
                 return self.send_json({"file": file, "url": f"/media/{file}", "name": name, **info})
             if p == "/api/transcribe":
                 body = json.loads(self.read_body() or b"{}")

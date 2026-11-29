@@ -40,7 +40,12 @@ const busyOff = () => { $('#busy').hidden = true; };
 function upload(file, onP, main = false) {
   return new Promise((res, rej) => {
     const x = new XMLHttpRequest(); x.open('POST', '/api/upload?name=' + encodeURIComponent(file.name) + (main ? '&main=1' : ''));
-    x.upload.onprogress = e => onP?.(e.loaded / e.total);
+    // watchdog: if nothing moves for 25 s the file is unreadable (iCloud/OneDrive placeholder, locked file…)
+    let last = Date.now(), lastBytes = -1, t0 = Date.now();
+    const dog = setInterval(() => { if (Date.now() - last > 25000) { clearInterval(dog); x.abort(); rej(new Error(lastBytes <= 0 ? 'Le fichier ne se lit pas. S’il est dans iCloud, OneDrive ou Google Drive, télécharge-le d’abord sur l’ordinateur (ou copie-le sur le Bureau), puis réessaie.' : 'L’envoi s’est arrêté. Vérifie ta connexion et réessaie.')); } }, 2000);
+    x.upload.onprogress = e => { if (e.loaded !== lastBytes) { lastBytes = e.loaded; last = Date.now(); } const mb = v => (v / 1048576).toFixed(v > 1048576 * 100 ? 0 : 1); const sp = e.loaded / Math.max(.5, (Date.now() - t0) / 1000); onP?.(e.loaded / e.total, `${mb(e.loaded)} / ${mb(e.total)} Mo · ${mb(sp)} Mo/s`); };
+    x.upload.onload = () => { last = Date.now() + 600000; };
+    x.onloadend = () => clearInterval(dog);
     x.onload = () => { if (x.status < 300) return res(JSON.parse(x.responseText)); let j = {}; try { j = JSON.parse(x.responseText); } catch { } if (j.upgrade) upsell(j.error); const er = new Error(j.error || x.responseText); er.upgrade = !!j.upgrade; rej(er); };
     x.onerror = () => rej(new Error('Le serveur Kadro ne répond pas.')); x.send(file);
   });
@@ -507,9 +512,20 @@ async function startFromFile(file) {
   $('#home').hidden = true;
   try {
     busy('Import de la vidéo…', 0);
-    const info = await upload(file, p => busy('Import de la vidéo…', p), true);
+    let info = await upload(file, (p, d) => busy(`Import de la vidéo… ${Math.round(p * 100)} %${d ? ' · ' + d : ''}`, p), true);
+    if (info.convertJob) info = await waitConvert(info);
     await startFromInfo(info, file.name);
   } catch (e) { busyOff(); toast('Erreur : ' + e.message, 6000); }
+}
+/* the server converts iPhone (HEVC) / 4K files so every browser can play and edit them */
+async function waitConvert(info) {
+  for (;;) {
+    await new Promise(r => setTimeout(r, 800));
+    const j = await (await fetch('/api/job?id=' + info.convertJob)).json();
+    if (j.status === 'done') return { ...j.result, name: info.name };
+    if (j.status === 'error') throw new Error('Conversion impossible : ' + j.error);
+    busy(`Préparation de la vidéo (format iPhone / 4K → web)… ${Math.round((j.progress || 0) * 100)} %`, j.progress || 0);
+  }
 }
 async function startFromInfo(info, fileName) {
   $('#home').hidden = true;
