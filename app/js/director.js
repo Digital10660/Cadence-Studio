@@ -57,6 +57,20 @@ function buildGroups(words, maxChars, maxWords) {
  * plan(project) -> {groups, events, zooms, sfx, dur}
  * project: {words, settings, overrides, clips, mainDur, hasVideo}
  */
+/* a sentence often spans several caption lines: follow it until its end (max 4 lines) */
+function spanOf(groups, g) {
+  // start where the sentence starts (up to 2 lines back)
+  let first = g;
+  for (let k = 0; k < 2; k++) { const pv = groups[first.gi - 1]; if (!pv || /[.!?…]$/.test(pv.text.trim()) || first.s - pv.e > .6) break; first = pv; }
+  g = first;
+  const out = [g];
+  while (out.length < 4) {
+    const last = out[out.length - 1], nx = groups[last.gi + 1];
+    if (!nx || /[.!?…]$/.test(last.text.trim()) || nx.s - last.e > .6) break;  // until the sentence ends
+    out.push(nx);
+  }
+  return out;
+}
 /* per-phrase choice of motion scene (from the Texte panel) */
 let TPL_OV = {};
 export function makePlan(project) {
@@ -101,7 +115,7 @@ export function makePlan(project) {
       while (i + gs.length < groups.length && e - gs[0].s < 1.1 && gs.length < 2) { gs.push(groups[i + gs.length]); e = gs[gs.length - 1].e; }
       const nx = groups[i + gs.length];
       const s = n === 0 ? 0 : gs[0].s - .12, end = nx ? nx.s - .12 : Math.max(e + .5, dur);
-      events.push(cardEvent('card', gs, s, end, n, S, R, TRANS[n % TRANS.length]));
+      events.push(cardEvent('card', gs, s, end, n, S, R, TRANS[n % TRANS.length]));  // motion layout: always a scene
       if (n > 0) add(n % 3 === 1 ? 'swish' : 'whoosh', s - .05, .7);
       i += gs.length; n++;
     }
@@ -111,16 +125,21 @@ export function makePlan(project) {
     for (const g of groups) { const o = ov.card?.[g.id]; if (o === true || (ov.tpl?.[g.id] && ov.tpl[g.id] !== 'auto' && o !== false)) chosen.push(g); }
     for (const g of ranked) {
       if (ov.card?.[g.id] === false || chosen.includes(g)) continue;
-      if (g.strength < 4.5) continue;
+      if (g.strength < 2) continue;  // illustrable phrases only (checked below), so a lower bar is fine
+      pickTemplate.search = S.searchBar !== false; pickTemplate.illus = S.illus !== false;
+      const sp = spanOf(groups, g), spWords = sp.flatMap(x => x.words), spKey = spWords.findIndex(w => w.key);
+      if (!pickTemplate(spWords, spKey, 0, R, true)) continue;  // only phrases that can really be illustrated
+      g.span = sp;
       if (chosen.some(c => Math.abs(c.s - g.s) < spacing)) continue;
       chosen.push(g);
     }
     chosen.sort((a, b) => a.s - b.s).forEach((g, n) => {
-      const gs = [g]; const nx = groups[g.gi + 1];
-      if (nx && nx.s - g.e < .4 && g.e - g.s < 1.3 && !chosen.includes(nx)) gs.push(nx);
-      const s = gs[0].s - .1, e = Math.min(gs[gs.length - 1].e + .25, s + 4.2);
+      const gs = g.span && g.span.length > 1 ? g.span.filter((x, i) => i === 0 || !chosen.includes(x)) : [g]; const nx = groups[g.gi + 1];
+      if (gs.length === 1 && nx && nx.s - g.e < .4 && g.e - g.s < 1.3 && !chosen.includes(nx)) gs.push(nx);
+      const s = gs[0].s - .1, e = Math.min(gs[gs.length - 1].e + .25, s + (gs.length > 2 ? 6 : 4.2));
       const editorial = (layout === 'card' && (n % 3 !== 2)) || (S.ytCard && layout === 'full' && n % 2 === 0);
       const ev = cardEvent(editorial ? 'cardmode' : 'card', gs, s, e, n, S, R, TRANS[(n + 1) % TRANS.length]);
+      if (!ev) return;  // this phrase has nothing worth illustrating
       events.push(ev); busy.push([s - .4, e + .4]);
       if (m >= 2 && !editorial) add('riser', s - .9, .45);
       add(editorial ? 'swish' : 'whoosh', s - .06, editorial ? .8 : 1);
@@ -247,24 +266,41 @@ export function makePlan(project) {
   return { groups, events, zooms, sfx, dur: total, mainDur: dur, words };
 }
 
-function pickTemplate(words, key, n, R) {
-  const txt = words.map(w => w.w).join(' ');
+/* Understanding the phrase before choosing a scene.
+   - proper names (people, brands, places) are never illustrated or "typed": captions are enough
+   - the search bar is only for real questions
+   - in face-cam edits a scene must ADD something (an idea, a list, a comparison, a number):
+     no card that just repeats the subtitle in big letters
+   returns null when nothing fits -> no card, the speaker stays on screen */
+const QUESTION = /\?|^(comment|pourquoi|quel|quelle|quels|quelles|combien|est-ce|how|what|why|where|which|who)\b/i;
+function properNames(words) {
+  return words.filter((w, i) => {
+    const raw = w.w.replace(/^[«"“(]+/, '');
+    if (!/^[A-ZÀ-ÖØ-Þ]/.test(raw) || /^[A-ZÀ-ÖØ-Þ]{2,}$/.test(raw)) return false; // capitalised, not an acronym in caps
+    const prev = words[i - 1]?.w || '';
+    return i > 0 && !/[.!?…:]$/.test(prev);                                    // not the first word of a sentence
+  });
+}
+function pickTemplate(words, key, n, R, faceCam = false) {
+  const txt = words.map(w => w.w).join(' '), low = txt.toLowerCase();
   const kw = key >= 0 ? words[key] : null;
-  const content = words.filter(w => !STOP.has(norm(w.w)) && norm(w.w).length > 2);
+  const names = properNames(words);
+  const content = words.filter(w => !STOP.has(norm(w.w)) && norm(w.w).length > 2 && !names.includes(w));
+  const isQuestion = QUESTION.test(txt.trim());
+  const hasNumber = /\d/.test(txt) && /\d{2,}|%|€|\$|fcfa|\d+\s*(k|m)\b/i.test(txt);
   if (pickTemplate.illus) {
-    const low = txt.toLowerCase();
-    if (/\d/.test(txt) && /(%|fois|augment|baiss|croiss|chiffre|ventes|hausse|double|triple|multipli)/.test(low)) return n % 2 ? "number" : "chart";
-    if (/(augment|croissance|grandi|baiss|chute|progress|hausse|diminu)/.test(low)) return "chart";
-    if (/\b(vs|versus|contre|plutôt que|au lieu de)\b/.test(low) || (/\bou\b/.test(low) && content.length >= 2 && words.length <= 8)) return "versus";
-    if (/\b(étapes?|d.abord|ensuite|puis|enfin|premièrement|deuxièmement)\b/.test(low) && content.length >= 2) return "steps";
-    if (/\b(donc|alors|résultat|grâce à|ce qui|parce que|du coup)\b/.test(low) && content.length >= 2) return "cause";
-    if (kw && iconFor(norm(kw.w)) && n % 3 !== 1) return "concept";
-    if (content.length >= 3 && n % 3 === 2) return "steps";
+    if (hasNumber && /(%|fois|augment|baiss|croiss|chiffre|ventes|hausse|double|triple|multipli)/.test(low)) return n % 2 ? 'number' : 'chart';
+    if (/(augment|croissance|grandi|baiss|chute|progress|hausse|diminu)/.test(low) && content.length >= 1) return 'chart';
+    if (/\b(vs|versus|contre|plutôt que|au lieu de)\b/.test(low) && content.length >= 2) return 'versus';
+    if (/\b(d.abord|ensuite|puis|enfin|premièrement|deuxièmement|étape)/.test(low) && content.length >= 1) return 'steps';
+    if (/\b(donc|résultat|grâce à|ce qui fait|du coup)\b/.test(low) && content.length >= 2) return 'cause';
   }
-  if (/\d/.test(txt) && /\d{2,}|%|€|\$|fcfa|\d+\s*(k|m)\b/i.test(txt)) return 'number';
-  if (kw && iconFor(norm(kw.w)) && n % 2 === 0) return 'icon';
-  if (pickTemplate.search !== false && (/\?/.test(txt) || /^(comment|pourquoi|quel|quelle|quels|quelles|quoi|combien|où|est-ce|how|what|why|where|which|who)\b/i.test(txt.trim()) || n % 4 === 3) && words.length >= 3 && words.length <= 9) return 'search';
-  if (content.length >= 2 && n % 3 === 1) return 'list';
+  if (hasNumber) return 'number';
+  if (names.length) return faceCam ? null : (words.length <= 3 ? 'giant' : 'stack');          // names: never illustrated
+  if (pickTemplate.search !== false && isQuestion && words.length >= 3 && words.length <= 10) return 'search';
+  if (pickTemplate.illus && kw && iconFor(norm(kw.w)) && !names.includes(kw)) return 'concept';
+  if ((txt.match(/,/g) || []).length >= 2 && content.length >= 3) return 'list';               // a real enumeration
+  if (faceCam) return null;                                                                    // nothing to add: keep the speaker
   if (words.length >= 6) return n % 2 ? 'quote' : 'stack';
   if (words.length <= 3) return 'giant';
   return ['giant', 'stack', 'giant', 'quote'][Math.floor(R() * 4)];
@@ -276,7 +312,8 @@ function cardEvent(type, gs, s, e, n, S, R, trans) {
   if (key < 0) { let best = 0, bl = 0; words.forEach((w, i) => { const l = norm(w.w).length; if (!STOP.has(norm(w.w)) && l > bl) { bl = l; best = i; } }); key = best; }
   pickTemplate.search = S.searchBar !== false; pickTemplate.illus = S.illus !== false;
   const forced = TPL_OV[gs[0].id];
-  const tpl = forced && forced !== "auto" ? forced : pickTemplate(words, key, n, R);
+  const tpl = forced && forced !== "auto" ? forced : pickTemplate(words, key, n, R, S.layout !== 'motion');
+  if (!tpl) return null;
   // footage-blur only exists over a video; pure motion videos fall back to the dark look
   const noVid = S.layout === 'motion';
   let bgs = S.cardBg === 'mix' ? (noVid ? ['light', 'brand', 'dark', 'light'] : ['blur', 'light', 'blur', 'dark']) : [S.cardBg || 'blur'];

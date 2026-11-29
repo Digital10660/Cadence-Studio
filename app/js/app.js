@@ -39,7 +39,7 @@ const busyOff = () => { $('#busy').hidden = true; };
 /* ---------------------------------------------------------------- server */
 function upload(file, onP, main = false) {
   return new Promise((res, rej) => {
-    const x = new XMLHttpRequest(); x.open('POST', '/api/upload?name=' + encodeURIComponent(file.name) + (main ? '&main=1' : ''));
+    const x = new XMLHttpRequest(); x.open('POST', '/api/upload?name=' + encodeURIComponent(file.name) + (main ? `&main=1&lang=${S.lang === 'auto' ? '' : (S.lang || 'fr')}&model=${S.model || ''}` : ''));
     // watchdog: if nothing moves for 25 s the file is unreadable (iCloud/OneDrive placeholder, locked file…)
     let last = Date.now(), lastBytes = -1, t0 = Date.now();
     const dog = setInterval(() => { if (Date.now() - last > 25000) { clearInterval(dog); x.abort(); rej(new Error(lastBytes <= 0 ? 'Le fichier ne se lit pas. S’il est dans iCloud, OneDrive ou Google Drive, télécharge-le d’abord sur l’ordinateur (ou copie-le sur le Bureau), puis réessaie.' : 'L’envoi s’est arrêté. Vérifie ta connexion et réessaie.')); } }, 2000);
@@ -62,16 +62,18 @@ function glueSymbols(words) {
 }
 async function transcribe() {
   if (!S.main?.hasAudio) return;
-  busy('Transcription : démarrage…', 0); const t0 = Date.now();
-  const { job } = await (await fetch('/api/transcribe', { method: 'POST', body: JSON.stringify({ file: S.main.file, lang: S.lang === 'auto' ? '' : S.lang, model: S.model || '' }) })).json();
+  const t0 = Date.now(), base = S.main.transcribeJob ? .45 : 0;
+  prep('Transcription', base);
+  let job = S.main.transcribeJob; delete S.main.transcribeJob;
+  if (!job) ({ job } = await (await fetch('/api/transcribe', { method: 'POST', body: JSON.stringify({ file: S.main.file, lang: S.lang === 'auto' ? '' : S.lang, model: S.model || '' }) })).json());
   for (;;) {
     await new Promise(r => setTimeout(r, 700));
     const j = await (await fetch('/api/job?id=' + job)).json();
     if (j.status === 'done') { S.words = glueSymbols(j.result.words); S.overrides = { kw: {}, card: {}, broll: {}, text: {} }; break; }
     if (j.status === 'error') { busyOff(); toast('Transcription impossible : ' + j.error, 6000); return; }
     const sec = Math.round((Date.now() - t0) / 1000);
-    if (j.stage === 'Transcription' && j.progress > 0) busy(`Transcription… ${Math.round(j.progress * 100)} %`, j.progress);
-    else busy(`${j.stage || 'Préparation'}… ${sec} s` + (j.stage === 'Chargement du modèle' ? ' (première fois : jusqu’à 1-2 min)' : j.stage === 'Transcription' ? ' (écoute de la voix)' : ''), Math.min(0.9, sec / 120));
+    if (j.stage === 'Transcription' && j.progress > 0) { prep('Transcription de la voix', base + (1 - base) * j.progress); continue; }
+    else prep(`${j.stage === 'Chargement du modèle' ? 'Démarrage de la transcription (1re fois : 1-2 min)' : 'Écoute de la voix'} · ${sec} s`, base + (1 - base) * Math.min(.12, sec / 500));
   }
   busyOff();
   if (!S.words.length) toast('Aucune voix détectée dans cette vidéo : ajoute un texte (bouton « Texte ») ou importe une vidéo avec de la parole.', 8000);
@@ -517,20 +519,22 @@ async function startFromFile(file) {
   if (!file) return;
   $('#home').hidden = true;
   try {
-    busy('Import de la vidéo…', 0);
-    let info = await upload(file, (p, d) => busy(`Import de la vidéo… ${Math.round(p * 100)} %${d ? ' · ' + d : ''}`, p), true);
+    prep('Envoi', 0);
+    let info = await upload(file, (p, d) => prep('Envoi' + (d ? ' · ' + d : ''), p * .3), true);
     if (info.convertJob) info = await waitConvert(info);
     await startFromInfo(info, file.name);
   } catch (e) { busyOff(); toast('Erreur : ' + e.message, 6000); }
 }
 /* the server converts iPhone (HEVC) / 4K files so every browser can play and edit them */
+/* single progress bar for the whole import: send (0-30 %), convert (30-45 %), transcribe (45-100 %) */
+function prep(step, p) { busy(`Préparation de ta vidéo… ${Math.round(p * 100)} %  ·  ${step}`, p); }
 async function waitConvert(info) {
   for (;;) {
     await new Promise(r => setTimeout(r, 800));
     const j = await (await fetch('/api/job?id=' + info.convertJob)).json();
     if (j.status === 'done') return { ...j.result, name: info.name };
     if (j.status === 'error') throw new Error('Conversion impossible : ' + j.error);
-    busy(`Préparation de la vidéo (format iPhone / 4K → web)… ${Math.round((j.progress || 0) * 100)} %`, j.progress || 0);
+    prep('Conversion iPhone / 4K → web', .3 + (j.progress || 0) * .15);
   }
 }
 async function startFromInfo(info, fileName) {

@@ -139,7 +139,28 @@ def needs_convert(info):
     return info.get("codec") not in BROWSER_CODECS or max(info.get("width", 0), info.get("height", 0)) > 2160
 
 
-def convert_job(job_id, src, dest, duration):
+def start_prepare(file, info, lang, model):
+    """Right after an upload: transcription + browser audio track, in parallel, in the background."""
+    out = {}
+    if info.get("hasAudio"):
+        models = cached_models()
+        model = model or ("medium" if "medium" in models else (models[-1] if models else "small"))
+        jid = uuid.uuid4().hex[:10]
+        JOBS[jid] = {"status": "running", "progress": 0.0, "stage": "Démarrage", "result": None, "error": None, "model": model}
+        threading.Thread(target=transcribe_job, args=(jid, file, lang or "fr", model), daemon=True).start()
+        threading.Thread(target=lambda: _safe(extracted_audio, file), daemon=True).start()
+        out["transcribeJob"] = jid
+    return out
+
+
+def _safe(fn, *a):
+    try:
+        fn(*a)
+    except Exception:
+        traceback.print_exc()
+
+
+def convert_job(job_id, src, dest, duration, lang="fr", model=""):
     """Re-encode to H.264/AAC MP4 (max 1920 px long side) with live progress."""
     job = JOBS[job_id]
     try:
@@ -164,7 +185,7 @@ def convert_job(job_id, src, dest, duration):
             pass
         info = probe(dest)
         name = os.path.basename(dest)
-        job["result"] = {"file": name, "url": f"/media/{name}", **info}
+        job["result"] = {"file": name, "url": f"/media/{name}", **info, **start_prepare(name, info, lang, model)}
         job["progress"], job["status"] = 1.0, "done"
     except Exception as e:  # pragma: no cover
         job["status"], job["error"] = "error", f"{type(e).__name__}: {e}"
@@ -214,7 +235,7 @@ def transcribe_job(job_id, file, lang, model_name):
         model = get_model(model_name)
         job["stage"] = "Transcription"
         segs, info = model.transcribe(
-            audio, language=(lang or None), word_timestamps=True, beam_size=5,
+            audio, language=(lang or None), word_timestamps=True, beam_size=1, best_of=1,
             vad_filter=True, vad_parameters={"min_silence_duration_ms": 300},
             condition_on_previous_text=False,
         )
@@ -526,9 +547,10 @@ class Handler(BaseHTTPRequestHandler):
                     jid = uuid.uuid4().hex[:10]
                     out = os.path.splitext(file)[0] + "_web.mp4"
                     JOBS[jid] = {"status": "running", "progress": 0.0, "stage": "Conversion", "result": None, "error": None}
-                    threading.Thread(target=convert_job, args=(jid, dest, lib_path(out), info.get("duration") or 1), daemon=True).start()
+                    threading.Thread(target=convert_job, args=(jid, dest, lib_path(out), info.get("duration") or 1, q.get("lang", ["fr"])[0], q.get("model", [""])[0]), daemon=True).start()
                     return self.send_json({"file": file, "url": f"/media/{file}", "name": name, **info, "convertJob": jid})
-                return self.send_json({"file": file, "url": f"/media/{file}", "name": name, **info})
+                extra = start_prepare(file, info, q.get("lang", ["fr"])[0], q.get("model", [""])[0]) if q.get("main", [""])[0] == "1" else {}
+                return self.send_json({"file": file, "url": f"/media/{file}", "name": name, **info, **extra})
             if p == "/api/transcribe":
                 body = json.loads(self.read_body() or b"{}")
                 models = cached_models()
