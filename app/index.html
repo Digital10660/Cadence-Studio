@@ -29,7 +29,7 @@ if (location.protocol === 'file:') {
   <div class="top-actions">
     <span id="saveState" class="muted small"></span>
     <div class="seg mode-sw" id="modeSw" title="Mode simple : l’essentiel. Mode avancé : tous les réglages."><button data-mode="simple">Simple</button><button data-mode="advanced">Avancé</button></div>
-    <button id="btnScript" class="btn ghost btn-script" title="Texte &amp; moments">Texte</button>
+    <button id="btnScript" class="btn ghost btn-script" title="Corriger les sous-titres">✎ Corriger le texte</button>
     <button id="btnHome" class="btn ghost">Projets</button>
     <button id="btnUser" class="btn ghost user-chip" title="Mon compte"><span class="avatar" id="userAvatar"></span><span id="userName"></span></button>
     <button id="btnExport" class="btn primary" disabled>Exporter la vidéo</button>
@@ -64,7 +64,7 @@ if (location.protocol === 'file:') {
   </section>
 
   <aside class="script" id="script">
-    <div class="script-head"><h3>Texte & moments</h3><span class="muted small">Clic : mot-clé · Double-clic : corriger</span></div>
+    <div class="script-head"><h3>Texte & moments</h3><span class="muted small">✎ : réécrire la phrase · Double-clic sur un mot : le corriger · Clic : mot-clé</span></div>
     <div class="script-legend"><span><b class="k">mot</b> mot-clé</span><span><i class="lg card"></i> carte motion</span><span><i class="lg broll"></i> b-roll</span></div>
     <div id="groups" class="groups"></div>
   </aside>

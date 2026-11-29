@@ -191,9 +191,9 @@ function renderGroups() {
     const cState = co === true ? 'on' : co === false ? 'off' : (cards.has(g.id) ? 'on auto' : 'auto');
     const bState = bo === -1 ? 'off' : bo !== undefined ? 'on' : (brolls.has(g.id) ? 'on auto' : 'auto');
     return `<div class="grp ${cards.has(g.id) ? 'hascard' : ''} ${brolls.has(g.id) ? 'hasbroll' : ''}" data-id="${g.id}" data-s="${g.s}">
-      <span class="t">${fmt(g.s)}</span>
+      <span class="t">${fmt(g.s)}</span><button class="edit-line" data-editline="${g.id}" title="Réécrire cette phrase">✎</button>
       <div class="words">${g.words.map(w => `<span class="w ${w.key ? 'k' : ''} ${w.p != null && w.p < .45 ? 'low' : ''}" data-i="${w.i}" title="${w.p != null && w.p < .45 ? 'Mot peut-être mal compris : double-clic pour corriger' : ''}">${esc(w.w)}</span>`).join('')}</div>
-      <div class="gbtns">${`${S.settings.layout === 'motion' ? '' : `<button class="${cState} c" data-card="${g.id}" title="Carte motion : auto / forcée / jamais">✦</button>`}<select class="tplsel ${(S.overrides.tpl || {})[g.id] && S.overrides.tpl[g.id] !== 'auto' ? 'on' : ''}" data-tplsel="${g.id}" title="Scène motion pour cette phrase">${[['auto', 'Auto'], ['concept', 'Concept'], ['steps', 'Étapes'], ['versus', 'Comparaison'], ['chart', 'Graphique'], ['cause', 'Cause → effet'], ['list', 'Liste'], ['search', 'Recherche'], ['giant', 'Mot géant'], ['quote', 'Citation'], ['number', 'Chiffre']].map(([v, l]) => `<option value="${v}" ${((S.overrides.tpl || {})[g.id] || 'auto') === v ? 'selected' : ''}>${v === 'auto' ? '✦ Scène' : l}</option>`).join('')}</select>`}${S.clips.length && !['motion', 'split'].includes(S.settings.layout) ? `<button class="${bState} b" data-broll="${g.id}" title="B-roll : auto / clip choisi / jamais">${bo >= 0 ? bo + 1 : 'B'}</button>` : ''}</div>
+      <div class="gbtns">${`${S.settings.layout === 'motion' ? '' : `<button class="${cState} c" data-card="${g.id}" title="Carte motion : auto / forcée / jamais">✦</button>`}<select class="tplsel ${(S.overrides.tpl || {})[g.id] && S.overrides.tpl[g.id] !== 'auto' ? 'on' : ''}" data-tplsel="${g.id}" title="Scène motion pour cette phrase">${[['auto', 'Auto'], ['concept', 'Concept'], ['steps', 'Étapes'], ['versus', 'Comparaison'], ['chart', 'Graphique'], ['cause', 'Cause → effet'], ['search', 'Recherche'], ['giant', 'Mot géant'], ['quote', 'Citation'], ['number', 'Chiffre']].map(([v, l]) => `<option value="${v}" ${((S.overrides.tpl || {})[g.id] || 'auto') === v ? 'selected' : ''}>${v === 'auto' ? '✦ Scène' : l}</option>`).join('')}</select>`}${S.clips.length && !['motion', 'split'].includes(S.settings.layout) ? `<button class="${bState} b" data-broll="${g.id}" title="B-roll : auto / clip choisi / jamais">${bo >= 0 ? bo + 1 : 'B'}</button>` : ''}</div>
     </div>`;
   }).join('');
   el.scrollTop = sc;
@@ -216,6 +216,33 @@ $('#groups').addEventListener('change', e => {
   if (sel.value === 'auto') delete S.overrides.tpl[id]; else { S.overrides.tpl[id] = sel.value; if (S.overrides.card[id] === false) delete S.overrides.card[id]; }
   rebuild(); scheduleSave();
 });
+/* rewrite a whole caption line: the new words share the line's timing (proportionally to their length) */
+function rewriteLine(g, text) {
+  const toks = text.trim().split(/\s+/).filter(Boolean); if (!toks.length) return;
+  const idx = g.words.map(w => w.i), a = Math.min(...idx), z = Math.max(...idx);
+  const t0 = S.words[a].s, t1 = S.words[z].e, total = toks.reduce((x, w) => x + w.length + 2, 0);
+  let t = t0;
+  const fresh = toks.map(w => { const d = (t1 - t0) * (w.length + 2) / total, o = { w, s: +t.toFixed(3), e: +(t + d).toFixed(3), p: 1 }; t += d; return o; });
+  const delta = fresh.length - (z - a + 1);
+  S.words.splice(a, z - a + 1, ...fresh);
+  for (const k of ['text', 'kw']) {   // corrections/keyword choices after the line move with it
+    const o = S.overrides[k] || {}, n = {};
+    for (const [i, v] of Object.entries(o)) { const j = +i; if (j < a) n[j] = v; else if (j > z) n[j + delta] = v; }
+    S.overrides[k] = n;
+  }
+  rebuild(); scheduleSave(); toast('Phrase corrigée');
+}
+$('#groups').addEventListener('click', e => {
+  const b = e.target.closest('[data-editline]'); if (!b) return;
+  e.stopPropagation();
+  const row = b.closest('.grp'), g = plan.groups.find(x => x.id === +b.dataset.editline); if (!g) return;
+  const box = row.querySelector('.words'), inp = document.createElement('input');
+  inp.className = 'line-inp'; inp.value = g.words.map(w => w.w).join(' '); box.innerHTML = ''; box.appendChild(inp); inp.focus(); inp.select();
+  let done = false;
+  const commit = ok => { if (done) return; done = true; if (ok && inp.value.trim() && inp.value.trim() !== g.words.map(w => w.w).join(' ')) rewriteLine(g, inp.value); else rebuild(); };
+  inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') commit(true); if (ev.key === 'Escape') commit(false); ev.stopPropagation(); });
+  inp.addEventListener('blur', () => commit(true), { once: true });
+}, true);
 $('#groups').addEventListener('dblclick', e => {
   const w = e.target.closest('.w'); if (!w) return;
   const i = +w.dataset.i, orig = S.words[i].w, inp = document.createElement('input');
@@ -341,7 +368,6 @@ function renderPanel() {
     drawStyleCards();
   } else if (tab === 'motion') p.innerHTML = `<h3>Motion & effets</h3><p class="sub">Ce que le montage automatique a le droit de faire.</p>
     ${sw('cards', 'Cartes motion plein écran')}${sw('zooms', 'Zooms punch-in (jump cuts)')}${sw('icons', 'Icônes animées sur les mots-clés')}${sw('impacts', 'Impacts : N&B + secousse + flash')}${sw('broll', 'Insérer mes b-rolls')}${sw('leaks', 'Flashs de lumière entre les phrases')}${sw('wipes', 'Transitions en balayage couleur')}${sw('marquee', 'Mot géant qui défile en bas')}${sw('ytCard', 'Vidéo qui rétrécit en carte (façon YouTube)')}${sw('searchBar', 'Barre de recherche animée')}${sw('illus', 'Illustrations explicatives (fond blanc)')}
-    <h4>Fond des cartes motion</h4>${seg('cardBg', [['blur', 'Vidéo floue'], ['light', 'Clair'], ['brand', 'Couleur'], ['dark', 'Sombre'], ['mix', 'Mix']])}
     <h4>Habillage</h4>${sw('grade', 'Étalonnage aux couleurs de la marque')}${sw('grain', 'Grain cinéma')}${sw('rec', 'Cadre caméra « REC »')}${sw('watermark', 'Logo en filigrane')}
     <h4>Fin de vidéo</h4>${sw('endCard', 'Carte de fin avec appel à l’action')}
     <div class="row"><label>Bouton</label><input class="inp" data-set="cta" value="${esc(S.settings.cta)}" style="width:170px"></div>

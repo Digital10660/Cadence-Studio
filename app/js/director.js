@@ -299,7 +299,6 @@ function pickTemplate(words, key, n, R, faceCam = false) {
   if (names.length) return faceCam ? null : (words.length <= 3 ? 'giant' : 'stack');          // names: never illustrated
   if (pickTemplate.search !== false && isQuestion && words.length >= 3 && words.length <= 10) return 'search';
   if (pickTemplate.illus && kw && iconFor(norm(kw.w)) && !names.includes(kw)) return 'concept';
-  if ((txt.match(/,/g) || []).length >= 2 && content.length >= 3) return 'list';               // a real enumeration
   if (faceCam) return null;                                                                    // nothing to add: keep the speaker
   if (words.length >= 6) return n % 2 ? 'quote' : 'stack';
   if (words.length <= 3) return 'giant';
@@ -316,8 +315,7 @@ function cardEvent(type, gs, s, e, n, S, R, trans) {
   if (!tpl) return null;
   // footage-blur only exists over a video; pure motion videos fall back to the dark look
   const noVid = S.layout === 'motion';
-  let bgs = S.cardBg === 'mix' ? (noVid ? ['light', 'brand', 'light'] : ['light', 'blur', 'light']) : [S.cardBg || 'light'];
-  if (noVid) bgs = bgs.map(x => x === 'blur' ? 'dark' : x);
+  const bgs = ['light'];  // always a clean white background (no dark / blurred / orange looks)
   const white = ['concept', 'steps', 'versus', 'chart', 'cause'].includes(tpl);
   return { type, s, e, words, key, tpl, bg: type === 'cardmode' || white ? 'light' : bgs[n % bgs.length], trans, n, gid: gs[0].id };
 }
